@@ -361,7 +361,7 @@ begin
     end
     else if s0 = 'signed' then
     begin
-      if (s1 = 'byte') or (s1 = 'char') then
+      if (LowerCase(s1) = 'byte') or (LowerCase(s1) = 'char') then
       begin
         sL.Delete(ii);
         sL.Strings[ii] := 'ShortInt';
@@ -677,6 +677,70 @@ begin
     (s1 = 'file');
 end;
 
+function islikefunc(const stmp: string): boolean;
+var
+  stmp0, scomment: string;
+  hasopenarray: Boolean;
+  p1, p2: Integer;
+begin
+  Result := False;
+
+  stmp0 := Trim(stmp);
+  splitcomment(stmp0, scomment);
+  stmp0 := Trim(stmp0);
+
+  if Length(stmp0) < 4 then
+    Exit;
+
+  hasopenarray := (CountChr(stmp0, '.') = 3) and (Pos('...', stmp0) > 0);
+
+  if (CountChr(stmp0, '(') <> 1) or (CountChr(stmp0, ')') <> 1) or
+    ((CharPos('.', stmp0) > 0) and not hasopenarray) or
+    (CharPos('?', stmp0) > 0) or (CharPos(':', stmp0) > 0) or
+    (CharPos('=', stmp0) > 0) or (CharPos('<', stmp0) > 0) or
+    (CharPos('>', stmp0) > 0) or (CharPos('$', stmp0) > 0) or
+    (CharPos('/', stmp0) > 0) or (CharPos('+', stmp0) > 0) or
+    (CharPos('-', stmp0) > 0) or (CharPos('@', stmp0) > 0) or
+    (CharPos(';', stmp0) > 0) or (CharPos('&', stmp0) > 0) then
+    Exit;
+
+  p1 := CharPos(',', stmp0);
+  p2 := CharPos('(', stmp0);
+
+  if p1 > 0 then
+    if p1 < p2 then
+      Exit;
+
+  Result := True;
+end;
+
+function isnotvardecl(const stmp: string): boolean;
+var
+  stmp0, scomment: string;
+  p1, p2, len: Integer;
+begin
+  Result := True;
+
+  stmp0 := Trim(stmp);
+  splitcomment(stmp0, scomment);
+  stmp0 := Trim(stmp0);
+
+  len := Length(stmp0);
+  if len < 4 then
+    Exit;
+
+  p1 := CharPos(';', stmp0);
+    if p1 < len then
+      Exit;
+
+  p2 := Pos(')', stmp0);
+    if p2 <> len - 1 then
+      Exit;
+
+  Result := False;
+end;
+
+
 function isidentifier(const stmp1: string): boolean;
 var
   i: integer;
@@ -798,6 +862,52 @@ begin
         if not (stmp[i] in ['1'..'9', '0', '_']) then
           Exit;
 
+  Result := True;
+end;
+
+function issimpleexpression(const stmp1: string): boolean;
+const
+  C_VALIDS = '+-/*()';
+var
+  sL: TStringList;
+  i: integer;
+  stmp: string;
+begin
+  stmp := Trim(stmp1);
+  Result := False;
+  if stmp = '' then
+    Exit;
+
+  if Pos('++', stmp) > 0 then
+    Exit;
+
+  if Pos('--', stmp) > 0 then
+    Exit;
+
+  if CountChr(stmp, '(') <> CountChr(stmp, ')') then
+    Exit;
+
+  for i := 1 to Length(stmp) do
+    if CharPos(stmp[i], C_VALIDS) > 0 then
+      stmp[i] := ' ';
+
+  sL := string2stringlist(stmp, ' ');
+  removeblanclines(sL);
+
+  for i := 0 to sL.Count - 1 do
+  begin
+    stmp := Trim(sL.strings[i]);
+    if not IsNumeric(stmp) then
+      if not isintidentifier(stmp) then
+        if not issingleidentifier(stmp) then
+          if not issinglevariable(stmp) then
+          begin
+            sL.Free;
+            Exit;
+          end;
+  end;
+
+  sL.Free;
   Result := True;
 end;
 
@@ -1458,13 +1568,17 @@ end;
 function ConvertNaive_Pass3(const sinp: string): string;
 var
   s: TStringList;
-  i, j: integer;
+  i, j, cnt: integer;
   stmp, scomment: string;
   s1, s2, s3: string;
   nspaces: integer;
   changed: boolean;
   beginhack: boolean;
   spacehack: boolean;
+  ustmp, sstmp: string;
+  isunsigned: Boolean;
+  issigned: Boolean;
+  likefunc: Boolean;
 
   function resolvedoubleassigment: string;
   var
@@ -1545,6 +1659,66 @@ var
       end;
   end;
 
+  function _check_unsigned(const typ_in, typ_out: string): Boolean;
+  var
+    ii: integer;
+  begin
+    Result := False;
+
+    if changed then
+      Exit;
+
+    if Pos1(typ_in + ' ', ustmp) then
+    begin
+      splitcomment(ustmp, scomment);
+      ustmp := Trim(ustmp);
+      if (CharPos('*', ustmp) < 1) and (CharPos('[', ustmp) < 1) then
+        if ustmp[length(ustmp)] = ';' then
+        begin
+          ustmp[length(ustmp)] := ' ';
+          for ii := 1 to Length(typ_in) do
+            ustmp[ii] := ' ';
+          ustmp := Trim(ustmp);
+          // todo -> Parse ustmp for initializations and add them after declaration
+          stmp := '  ' + ustmp + ': ' + typ_out + ';';
+          changed := True;
+        end;
+      joincomment(ustmp, scomment);
+    end;
+
+    Result := changed;
+  end;
+
+  function _check_signed(const typ_in, typ_out: string): Boolean;
+  var
+    ii: integer;
+  begin
+    Result := False;
+
+    if changed then
+      Exit;
+
+    if Pos1(typ_in + ' ', sstmp) then
+    begin
+      splitcomment(sstmp, scomment);
+      sstmp := Trim(sstmp);
+      if (CharPos('*', sstmp) < 1) and (CharPos('[', sstmp) < 1) then
+        if sstmp[length(sstmp)] = ';' then
+        begin
+          sstmp[length(sstmp)] := ' ';
+          for ii := 1 to Length(typ_in) do
+            sstmp[ii] := ' ';
+          sstmp := Trim(sstmp);
+          // todo -> Parse sstmp for initializations and add them after declaration
+          stmp := '  ' + sstmp + ': ' + typ_out + ';';
+          changed := True;
+        end;
+      joincomment(sstmp, scomment);
+    end;
+
+    Result := changed;
+  end;
+
 begin
   s := TStringList.Create;
 
@@ -1556,6 +1730,7 @@ begin
     stmp := s.Strings[i];
     changed := False;
     beginhack := False;
+
     if Pos1('PUBLIC ', Trim(stmp)) then
     begin
       stmp[1] := ' ';
@@ -1606,15 +1781,81 @@ begin
       changed := True;
       beginhack := True;
     end;
+
     spacehack := False;
     if nspaces = 1 then
     begin
       spacehack := True;
       nspaces := 2;
     end;
+
     stmp := Trim(s.Strings[i]);
-    if Pos1('int ', stmp) then
+
+    if Pos1('unsigned ', stmp) then
     begin
+      ustmp := stmp;
+      ustmp[1] := ' ';
+      ustmp[2] := ' ';
+      ustmp[3] := ' ';
+      ustmp[4] := ' ';
+      ustmp[5] := ' ';
+      ustmp[6] := ' ';
+      ustmp[7] := ' ';
+      ustmp[8] := ' ';
+      ustmp := Trim(ustmp);
+      isunsigned := True;
+    end
+    else
+      isunsigned := False;
+
+    if Pos1('signed ', stmp) then
+    begin
+      sstmp := stmp;
+      sstmp[1] := ' ';
+      sstmp[2] := ' ';
+      sstmp[3] := ' ';
+      sstmp[4] := ' ';
+      sstmp[5] := ' ';
+      sstmp[6] := ' ';
+      sstmp := Trim(sstmp);
+      issigned := True;
+    end
+    else
+      issigned := False;
+
+    likefunc := islikefunc(stmp);
+
+    if isunsigned and not likefunc then
+    begin
+      _check_unsigned('int8', 'Byte');
+      _check_unsigned('int8_t', 'Byte');
+      _check_unsigned('int16', 'Word');
+      _check_unsigned('int16_t', 'Word');
+      _check_unsigned('int32', 'LongWord');
+      _check_unsigned('int32_t', 'LongWord');
+      _check_unsigned('int64', 'UInt64');
+      _check_unsigned('int64_t', 'UInt64');
+      _check_unsigned('byte', 'ShortInt');
+      _check_unsigned('BYTE', 'ShortInt');
+      _check_unsigned('char', 'ShortInt');
+      _check_unsigned('CHAR', 'ShortInt');
+      _check_unsigned('short', 'Word');
+      _check_unsigned('int', 'LongWord');
+      _check_unsigned('long long', 'UInt64');
+      _check_unsigned('long', 'LongWord');
+      _check_unsigned('LONG', 'LongWord');
+    end
+    else if issigned and not likefunc then
+    begin
+      _check_signed('byte', 'ShortInt');
+      _check_signed('BYTE', 'ShortInt');
+      _check_signed('char', 'ShortInt');
+      _check_signed('CHAR', 'ShortInt');
+    end
+    else if not likefunc and Pos1('int ', stmp) then
+    begin
+      splitcomment(stmp, scomment);
+      stmp := Trim(stmp);
       if (CharPos('*', stmp) < 1) and (CharPos('[', stmp) < 1) then
         if stmp[length(stmp)] = ';' then
         begin
@@ -1626,9 +1867,32 @@ begin
           stmp := '  ' + stmp + ': integer;';
           changed := True;
         end;
+      joincomment(stmp, scomment);
     end
-    else if Pos1('uint32 ', stmp) then
+    else if not likefunc and (Pos1('uint32 ', stmp) or Pos1('uint32_t ', stmp)) then
     begin
+      splitcomment(stmp, scomment);
+      stmp := Trim(stmp);
+      if (CharPos('*', stmp) < 1) and (CharPos('[', stmp) < 1) then
+        if stmp[length(stmp)] = ';' then
+        begin
+          stmp[length(stmp)] := ' ';
+          if Pos1('uint32 ', stmp) then
+            cnt := 6
+          else
+            cnt := 8;
+          for j := 0 to cnt do
+            stmp[j] := ' ';
+          stmp := Trim(stmp);
+          stmp := '  ' + stmp + ': LongWord;';
+          changed := True;
+        end;
+      joincomment(stmp, scomment);
+    end
+    else if not likefunc and Pos1('BYTE ', UpperCase(stmp)) then
+    begin
+      splitcomment(stmp, scomment);
+      stmp := Trim(stmp);
       if (CharPos('*', stmp) < 1) and (CharPos('[', stmp) < 1) then
         if stmp[length(stmp)] = ';' then
         begin
@@ -1637,15 +1901,16 @@ begin
           stmp[2] := ' ';
           stmp[3] := ' ';
           stmp[4] := ' ';
-          stmp[5] := ' ';
-          stmp[6] := ' ';
           stmp := Trim(stmp);
-          stmp := '  ' + stmp + ': LongWord;';
+          stmp := '  ' + stmp + ': Byte;';
           changed := True;
         end;
+      joincomment(stmp, scomment);
     end
-    else if Pos1('word ', stmp) then
+    else if not likefunc and Pos1('word ', stmp) then
     begin
+      splitcomment(stmp, scomment);
+      stmp := Trim(stmp);
       if (CharPos('*', stmp) < 1) and (CharPos('[', stmp) < 1) then
         if stmp[length(stmp)] = ';' then
         begin
@@ -1658,9 +1923,50 @@ begin
           stmp := '  ' + stmp + ': word;';
           changed := True;
         end;
+      joincomment(stmp, scomment);
     end
-    else if Pos1('longint ', stmp) then
+    else if not likefunc and Pos1('short ', stmp) then
     begin
+      splitcomment(stmp, scomment);
+      stmp := Trim(stmp);
+      if (CharPos('*', stmp) < 1) and (CharPos('[', stmp) < 1) then
+        if stmp[length(stmp)] = ';' then
+        begin
+          stmp[length(stmp)] := ' ';
+          stmp[1] := ' ';
+          stmp[2] := ' ';
+          stmp[3] := ' ';
+          stmp[4] := ' ';
+          stmp[5] := ' ';
+          stmp := Trim(stmp);
+          stmp := '  ' + stmp + ': SmallInt;';
+          changed := True;
+        end;
+      joincomment(stmp, scomment);
+    end
+    else if not likefunc and Pos1('float ', stmp) then
+    begin
+      splitcomment(stmp, scomment);
+      stmp := Trim(stmp);
+      if (CharPos('*', stmp) < 1) and (CharPos('[', stmp) < 1) then
+        if stmp[length(stmp)] = ';' then
+        begin
+          stmp[length(stmp)] := ' ';
+          stmp[1] := ' ';
+          stmp[2] := ' ';
+          stmp[3] := ' ';
+          stmp[4] := ' ';
+          stmp[5] := ' ';
+          stmp := Trim(stmp);
+          stmp := '  ' + stmp + ': Single;';
+          changed := True;
+        end;
+      joincomment(stmp, scomment);
+    end
+    else if not likefunc and Pos1('longint ', stmp) then
+    begin
+      splitcomment(stmp, scomment);
+      stmp := Trim(stmp);
       if (CharPos('*', stmp) < 1) and (CharPos('[', stmp) < 1) then
         if stmp[length(stmp)] = ';' then
         begin
@@ -1676,9 +1982,12 @@ begin
           stmp := '  ' + stmp + ': integer;';
           changed := True;
         end;
+      joincomment(stmp, scomment);
     end
-    else if Pos1('FILE ', stmp) then
+    else if not likefunc and Pos1('FILE ', UpperCase(stmp)) then
     begin
+      splitcomment(stmp, scomment);
+      stmp := Trim(stmp);
       if (CharPos('*', stmp) > 1) and (CharPos('[', stmp) < 1) then
         if stmp[length(stmp)] = ';' then
         begin
@@ -1694,29 +2003,34 @@ begin
               stmp[j] := ' ';
           changed := True;
         end;
+      joincomment(stmp, scomment);
     end
-    else if Pos1('long long ', stmp) or Pos1('int64 ', stmp) or Pos1('int64_t ', stmp) then
+    else if not likefunc and (Pos1('long long ', stmp) or Pos1('int64 ', stmp) or Pos1('int64_t ', stmp)) then
     begin
+      splitcomment(stmp, scomment);
+      stmp := Trim(stmp);
       if (CharPos('*', stmp) < 1) and (CharPos('[', stmp) < 1) then
         if stmp[length(stmp)] = ';' then
         begin
           stmp[length(stmp)] := ' ';
-          stmp[1] := ' ';
-          stmp[2] := ' ';
-          stmp[3] := ' ';
-          stmp[4] := ' ';
-          stmp[5] := ' ';
-          stmp[6] := ' ';
-          stmp[7] := ' ';
-          stmp[8] := ' ';
-          stmp[9] := ' ';
+          if Pos1('long long ', stmp) then
+            cnt := 8
+          else if Pos1('int64 ', stmp) then
+            cnt := 5
+          else
+            cnt := 7;
+          for j := 0 to cnt do
+            stmp[j] := ' ';
           stmp := Trim(stmp);
           stmp := '  ' + stmp + ': int64;';
           changed := True;
         end;
+      joincomment(stmp, scomment);
     end
-    else if Pos1('long ', stmp) then
+    else if not likefunc and Pos1('long ', stmp) then
     begin
+      splitcomment(stmp, scomment);
+      stmp := Trim(stmp);
       if (CharPos('*', stmp) < 1) and (CharPos('[', stmp) < 1) then
         if stmp[length(stmp)] = ';' then
         begin
@@ -1726,12 +2040,15 @@ begin
           stmp[3] := ' ';
           stmp[4] := ' ';
           stmp := Trim(stmp);
-          stmp := '  ' + stmp + ': integer;';
+          stmp := '  ' + stmp + ': Integer;';
           changed := True;
         end;
+      joincomment(stmp, scomment);
     end
     else if Pos1('#ifdef ', stmp) then
     begin
+      splitcomment(stmp, scomment);
+      stmp := Trim(stmp);
       if (CharPos('<', stmp) < 1) and (CharPos('>', stmp) < 1) and (CharPos('=', stmp) < 1) then
       begin
         stmp[1] := ' ';
@@ -1744,9 +2061,12 @@ begin
         stmp := '{$IFDEF ' + stmp + '}';
         changed := True;
       end;
+      joincomment(stmp, scomment);
     end
     else if Pos1('#ifndef ', stmp) then
     begin
+      splitcomment(stmp, scomment);
+      stmp := Trim(stmp);
       if (CharPos('<', stmp) < 1) and (CharPos('>', stmp) < 1) and (CharPos('=', stmp) < 1) then
       begin
         stmp[1] := ' ';
@@ -1760,9 +2080,12 @@ begin
         stmp := '{$IFNDEF ' + stmp + '}';
         changed := True;
       end;
+      joincomment(stmp, scomment);
     end
-    else if Pos1('fixed_t ', stmp) then
+    else if not likefunc and Pos1('fixed_t ', stmp) then
     begin
+      splitcomment(stmp, scomment);
+      stmp := Trim(stmp);
       if (CharPos('*', stmp) < 1) and (CharPos('[', stmp) < 1) then
         if stmp[length(stmp)] = ';' then
         begin
@@ -1778,9 +2101,12 @@ begin
           stmp := '  ' + stmp + ': fixed_t;';
           changed := True;
         end;
+      joincomment(stmp, scomment);
     end
-    else if Pos1('bool ', stmp) then
+    else if not likefunc and Pos1('bool ', stmp) then
     begin
+      splitcomment(stmp, scomment);
+      stmp := Trim(stmp);
       if (CharPos('*', stmp) < 1) and (CharPos('[', stmp) < 1) then
         if stmp[length(stmp)] = ';' then
         begin
@@ -1790,12 +2116,35 @@ begin
           stmp[3] := ' ';
           stmp[4] := ' ';
           stmp := Trim(stmp);
-          stmp := '  ' + stmp + ': boolean;';
+          stmp := '  ' + stmp + ': Boolean;';
           changed := True;
         end;
+      joincomment(stmp, scomment);
+    end
+    else if not likefunc and (Pos1('void *', stmp) or Pos1('void* ', stmp)) then
+    begin
+      splitcomment(stmp, scomment);
+      stmp := Trim(stmp);
+      if CharPos('[', stmp) < 1 then
+        if stmp[length(stmp)] = ';' then
+        begin
+          stmp[length(stmp)] := ' ';
+          stmp[1] := ' ';
+          stmp[2] := ' ';
+          stmp[3] := ' ';
+          stmp[4] := ' ';
+          stmp[5] := ' ';
+          stmp[6] := ' ';
+          stmp := Trim(stmp);
+          stmp := '  ' + stmp + ': Pointer;';
+          changed := True;
+        end;
+      joincomment(stmp, scomment);
     end
     else if Pos1('if (', stmp) or Pos1('if(', stmp) then
     begin
+      splitcomment(stmp, scomment);
+      stmp := Trim(stmp);
       if (stmp[length(stmp)] = ')') and (Pos(' then ', stmp) = 0) then
       begin
         stmp[1] := ' ';
@@ -1805,9 +2154,12 @@ begin
           stmp := ' ' + stmp;
         changed := True;
       end;
+      joincomment(stmp, scomment);
     end
     else if Pos1('while (', stmp) or Pos1('while(', stmp) then
     begin
+      splitcomment(stmp, scomment);
+      stmp := Trim(stmp);
       if (stmp[length(stmp)] = ')') and (Pos(' do ', stmp) = 0) then
       begin
         stmp[1] := ' ';
@@ -1820,6 +2172,7 @@ begin
           stmp := ' ' + stmp;
         changed := True;
       end;
+      joincomment(stmp, scomment);
     end
     else if Pos1('else if (', stmp) or Pos1('else if(', stmp) then
     begin
@@ -1850,40 +2203,50 @@ begin
 
       joincomment(stmp, scomment);
     end
-    else if Pos1('void ', stmp) and (CharPos('=', stmp) = 0) and (CharPos('(', stmp) > 0) then
+    else if Pos1('void ', stmp) then
     begin
-      if stmp[length(stmp)] = ';' then
+      splitcomment(stmp, scomment);
+      stmp := Trim(stmp);
+      if  (CharPos('=', stmp) = 0) and (CharPos('(', stmp) > 0) then
       begin
-        stmp[1] := ' ';
-        stmp[2] := ' ';
-        stmp[3] := ' ';
-        stmp[4] := ' ';
-        stmp := Trim(stmp);
-        stmp := 'procedure ' + stmp;
-        changed := True;
-      end
-      else if stmp[length(stmp)] = ')' then
-      begin
-        stmp[1] := ' ';
-        stmp[2] := ' ';
-        stmp[3] := ' ';
-        stmp[4] := ' ';
-        stmp := Trim(stmp);
-        stmp := 'procedure ' + stmp + ';';
-        changed := True;
+        if stmp[length(stmp)] = ';' then
+        begin
+          stmp[1] := ' ';
+          stmp[2] := ' ';
+          stmp[3] := ' ';
+          stmp[4] := ' ';
+          stmp := Trim(stmp);
+          stmp := 'procedure ' + stmp;
+          changed := True;
+        end
+        else if stmp[length(stmp)] = ')' then
+        begin
+          stmp[1] := ' ';
+          stmp[2] := ' ';
+          stmp[3] := ' ';
+          stmp[4] := ' ';
+          stmp := Trim(stmp);
+          stmp := 'procedure ' + stmp + ';';
+          changed := True;
+        end;
       end;
+      joincomment(stmp, scomment);
     end
-    else if (firstword(stmp) = 'static') and (secondword(stmp) = 'void') and (CharPos('=', stmp) = 0) and (CharPos('(', stmp) > 0) then
+    else if firstword(stmp) = 'static' then
     begin
+      splitcomment(stmp, scomment);
+      stmp := Trim(stmp);
       splitstring(stmp, s1, s2);
       splitstring(s2, s1, s3);
-      if s3[length(s3)] in [';', ')'] then
-      begin
-        stmp := 'procedure ' + s3;
-        if s3[length(s3)] = ')' then
-          stmp := stmp + ';';
-        changed := True;
-      end;
+      if (secondword(stmp) = 'void') and (CharPos('=', stmp) = 0) and (CharPos('(', stmp) > 0) then
+        if s3[length(s3)] in [';', ')'] then
+        begin
+          stmp := 'procedure ' + s3;
+          if s3[length(s3)] = ')' then
+            stmp := stmp + ';';
+          changed := True;
+        end;
+      joincomment(stmp, scomment);
     end
     else if (Pos('+:=', stmp) > 0) or (Pos('-:=', stmp) > 0) or (Pos('*:=', stmp) > 0) or (Pos('/:=', stmp) > 0) or
             (Pos('|:=', stmp) > 0)  or (Pos('&:=', stmp) > 0) or (Pos('^:=', stmp) > 0) or (Pos('>>:=', stmp) > 0) or (Pos('<<:=', stmp) > 0) then
@@ -2428,6 +2791,8 @@ begin
   Result := StringReplace(Result, '  :=', ' :=', [rfReplaceAll, rfIgnoreCase]);
   Result := StringReplace(Result, '  then', ' then', [rfReplaceAll, rfIgnoreCase]);
   Result := StringReplace(Result, '  do', ' do', [rfReplaceAll, rfIgnoreCase]);
+  Result := StringReplace(Result, #13#10' do'#13#10, #13#10'  do'#13#10, [rfReplaceAll, rfIgnoreCase]);
+  Result := StringReplace(Result, #13#10'do'#13#10, #13#10'  do'#13#10, [rfReplaceAll, rfIgnoreCase]);
   Result := StringReplace(Result, ' if  ', ' if ', [rfReplaceAll, rfIgnoreCase]);
   Result := StringReplace(Result, '()', '', [rfReplaceAll, rfIgnoreCase]);
   Result := StringReplace(Result, '~', ' not ', [rfReplaceAll, rfIgnoreCase]);
@@ -3281,6 +3646,102 @@ begin
   sl.Free;
 end;
 
+function _make_defines(const sinp: string): string;
+var
+  s, s2, sL: TStringList;
+  i, j: integer;
+  stmp, stmp2, scomment: string;
+  p1: integer;
+  nspaces: integer;
+  constblock: Boolean;
+  s_var, s_value: string;
+begin
+  s := TStringList.Create;
+  s2 := TStringList.Create;
+
+  s.Text := sinp;
+
+  constblock := False;
+
+  for i := 0 to s.Count - 1 do
+  begin
+    stmp := s.Strings[i];
+    nspaces := 0;
+    for j := 1 to length(stmp) do
+    begin
+      if stmp[j] = ' ' then
+        inc(nspaces)
+      else
+        break;
+    end;
+
+    stmp := Trim(stmp);
+    if stmp = '' then
+    begin
+      s2.Add(stmp);
+      Continue;
+    end;
+
+    if Pos1('#define ', stmp) then
+    begin
+      splitcomment(stmp, scomment);
+      sL := string2stringlist(stmp, ' ');
+      removeblanclines(sL);
+      if sL.Count >= 3 then
+      begin
+        s_var := '';
+        sL.Strings[1] := Trim(sL.Strings[1]);
+        if issinglevariable(sL.Strings[1]) then
+        begin
+          s_var := sL.Strings[1];
+          stmp2 := ' ' + s_var + ' ';
+          p1 := Pos(stmp2, stmp);
+          if p1 > 0 then
+          begin
+            s_value := '';
+            for j := p1 + Length(stmp2) to Length(stmp) do
+              s_value := s_value + stmp[j];
+            s_value := Trim(s_value);
+            if issimpleexpression(s_value) then
+            begin
+              if not constblock then
+              begin
+                constblock := True;
+                if s2.Count > 1 then
+                  if s2.Strings[s2.Count - 2] <> '' then
+                    s2.Add('');
+                s2.Add('const');
+              end;
+              stmp2 := '  ' + s_var + ' = ' + s_value + '; ' + scomment;
+              s2.Add(stmp2);
+              sL.Free;
+              Continue;
+            end;
+          end;
+        end;
+
+
+      end;
+
+      sL.Free;
+      joincomment(stmp, scomment);
+    end;
+
+    constblock := False;
+
+    stmp := Trim(stmp);
+    for j := 1 to nspaces do
+      stmp := ' ' + stmp;
+
+    s2.Add(stmp);
+  end;
+
+  Result := s2.Text;
+  s.Free;
+  s2.Free;
+end;
+
+
 function ConvertNaive_Pass8(const sinp: string): string;
 var
   s, s2, s3: TStringList;
@@ -3297,7 +3758,9 @@ begin
   s2 := TStringList.Create;
 
   stmp0 := StringReplace(sinp, '  do', ' do', [rfReplaceAll, rfIgnoreCase]);
+  stmp0 := StringReplace(sinp, '  then', ' then', [rfReplaceAll, rfIgnoreCase]);
   stmp0 := StringReplace(stmp0, ' / SizeOf(', ' div SizeOf(', [rfReplaceAll, rfIgnoreCase]);
+  stmp0 := _make_defines(stmp0);
   s.Text := DecodeStrings(stmp0);
 
   for i := 0 to s.Count - 1 do

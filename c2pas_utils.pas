@@ -61,6 +61,8 @@ function IsNumber(const s: string): boolean;
 
 function IsNumeric(const s: string): boolean;
 
+function GetNumeric(var s: string): boolean;
+
 function IsIdentifier(const s: string): boolean;
 
 function LeadingSpaces(const s: string): integer;
@@ -290,7 +292,21 @@ begin
     Result := True;
     Exit;
   end;
-  Result := IntToStr(StrToIntDef(s, -1)) = s;
+  if Pos1('0x', s) then
+  begin
+    if Length(s) < 3 then
+    begin
+      Result := False;
+      Exit;
+    end;
+    Result := False;
+    for i := 3 to Length(s) do
+      if not (s[i] in ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A'..'F', 'a'..'f']) then
+        Exit;
+    Result := True;
+    Exit;
+  end;
+  Result := IntToStr(StrToIntDef(Trim(s), -1)) = s;
 end;
 
 function IsNumber(const s: string): boolean;
@@ -306,6 +322,36 @@ end;
 function IsNumeric(const s: string): boolean;
 begin
   Result := IsInteger(s) or IsNumber(s);
+end;
+
+function GetNumeric(var s: string): boolean;
+var
+  s1: string;
+begin
+  s1 := Trim(s);
+  if s1 = '' then
+  begin
+    Result := False;
+    Exit;
+  end;
+
+  if s1[Length(s1)] in ['L', 'l'] then
+  begin
+    SetLength(s1, Length(s1) - 1);
+    Result := IsInteger(s1);
+  end
+  else if (s1[Length(s1)] in ['F', 'f']) and (s1[1] <> '$') then
+  begin
+    SetLength(s1, Length(s1) - 1);
+    if s1[1] = '.' then
+      s1 := '0' + s1;
+    Result := IsNumber(s);
+  end
+  else
+    Result := IsInteger(s1) or IsNumber(s1);
+    
+  if Result then
+    s := s1;
 end;
 
 function split_parenthesis(const s: string; var _before, _in, _after: string): boolean;
