@@ -159,7 +159,7 @@ begin
         if j = 1 then
         begin
           q := '';
-          skip1 := True;
+          skip1 := True;         
         end
         else
           q := '''';
@@ -927,7 +927,7 @@ end;
 function MakeBrackets(const sinp: string): string;
 var
   s, s2: TStringList;
-  stmp, stmp2: string;
+  stmp, stmp2, line, scomment: string;
   i, p: Integer;
 begin
   s := TStringList.Create;
@@ -943,12 +943,19 @@ begin
 
     if i < s.Count - 1 then
       if Pos1('if ', stmp) or Pos1('for ', stmp) then
-        if CharPos('{', stmp) <= 0 then
+      begin
+        line := stmp;
+        splitcomment(line, scomment);
+        if CharPos('{', line) <= 0 then
         begin
           stmp2 := Trim(s.Strings[i + 1]);
           if stmp2 = '{' then
           begin
-            s2.Add(s.Strings[i] + ' {');
+            line := s.Strings[i];
+            splitcomment(line, scomment);
+            line := line + ' {';
+            joincomment(line, scomment);
+            s2.Add(line);
             s.Strings[i + 1] := STR_SKIP;
             Continue;
           end;
@@ -961,10 +968,15 @@ begin
               Delete(stmp2, p, 1);
               s.Strings[i + 1] := stmp2;
             end;
-            s2.Add(s.Strings[i] + ' {');
+            line := s.Strings[i];
+            splitcomment(line, scomment);
+            line := line + ' {';
+            joincomment(line, scomment);
+            s2.Add(line);
             Continue;
           end;
         end;
+      end;
 
     s2.Add(s.Strings[i]);
   end;
@@ -2518,7 +2530,7 @@ begin
         end;
       end;
     end;
-    
+
     s2.Add(stmp);
   end;
 
@@ -4064,6 +4076,5 @@ begin
   Result := ConvertNaive_Pass8(Result);
   Result := ConvertNaive_Pass9(Result);
 end;
-
 
 end.
