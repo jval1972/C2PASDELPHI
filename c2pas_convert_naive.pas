@@ -1456,7 +1456,7 @@ var
         s2.Add('');
 
     s2.Add('const');
-    s2.Add('  ' + s_name + ': array[0..' + IntToStr(cntitems - 1) + '] of ' + s_type + ' = (');
+    s2.Add('  ' + s_name + ': array[0..' + IntToStr(cntitems - 1) + '] of ' + C2Pastype(s_type) + ' = (');
 
     line := '    ';
     for ii := 0 to a_items.Count - 1 do
@@ -1844,7 +1844,7 @@ begin
       _check_unsigned('long long', 'UInt64');
       _check_unsigned('long', 'LongWord');
       _check_unsigned('LONG', 'LongWord');
-    end
+    end                    
     else if issigned and not likefunc then
     begin
       _check_signed('byte', 'ShortInt');
@@ -4440,7 +4440,7 @@ var
     else
       s_size := '(' + s_size + ') - 1';
 
-    stmp := stmp + s_size + '] of ' + s_type + ';';
+    stmp := stmp + s_size + '] of ' + C2Pastype(s_type) + ';';
   end;
 
 begin
