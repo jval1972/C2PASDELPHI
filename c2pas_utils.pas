@@ -103,6 +103,8 @@ type
 
 function string2stringlist(const s: string; const c: char): TStringList;
 
+procedure trimstringlistitems(const sl: TStringList);
+
 procedure removeblanclines(const sl: TStringList);
 
 function decide(const condition: boolean;
@@ -619,6 +621,14 @@ begin
   end;
   Result := TStringList.Create;
   Result.Text := tmp;
+end;
+
+procedure trimstringlistitems(const sl: TStringList);
+var
+  i: Integer;
+begin
+  for i := 0 to sl.Count - 1 do
+    sl.Strings[i] := Trim(sl.Strings[i]);
 end;
 
 procedure removeblanclines(const sl: TStringList);
