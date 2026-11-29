@@ -280,6 +280,35 @@ begin
   cnv_strings.Free;
 end;
 
+procedure GetPrevLineSpacing(const sL: TStringList; const idx: integer; out stmp2: string; out nspaces2: Integer);
+var
+  i, j: integer;
+  stmp: string;
+begin
+  i := idx;
+  if i > sL.Count then
+    i := sL.Count - 1;
+
+  stmp2 := '';
+  nspaces2 := 0;
+
+  while i >= 0 do
+  begin
+    stmp := sL.Strings[i];
+    if Trim(stmp) <> '' then
+    begin
+      stmp2 := stmp;
+      for j := 1 to Length(stmp) do
+      begin
+        if stmp[j] <> ' ' then
+          Exit;
+        Inc(nspaces2);
+      end;
+    end;
+    Dec(i);
+  end;
+end;
+
 function C2Pastype(const s: string): string;
 var
   s1: string;
@@ -2813,13 +2842,12 @@ var
 
     p1 := CharPos('(', stmp1);
     p2 := CharPos(')', stmp1);
+    if p1 < p2 then
     begin
-        stmp := stringreplace(stmp, '  ', ' ', [rfReplaceAll, rfIgnoreCase]);
-        stmp := stringreplace(stmp, '  ', ' ', [rfReplaceAll, rfIgnoreCase]);
-        for xx := 1 to nspaces do
-          stmp := ' ' + stmp;
-        changed := True;
-      end;
+      for xx := 1 to Length(stmp) do
+        if stmp1[xx] in ['(', ')'] then
+          stmp1[xx] := ' ';
+      stmp1 := stringreplace(stmp1, '  ', ' ', [rfReplaceAll, rfIgnoreCase]);
       stmp1 := stringreplace(stmp1, '  ', ' ', [rfReplaceAll, rfIgnoreCase]);
       stmp := Trim(stmp1) + sadd;
       changed := True;
@@ -2918,7 +2946,8 @@ begin
     end;
     stmp := Trim(stmp);
 
-    if i > 0 then
+    GetPrevLineSpacing(s2, i - 1, stmp2, nspaces2);
+{    if i > 0 then
     begin
       stmp2 := s2.Strings[i - 1];
       nspaces2 := 0;
@@ -2935,7 +2964,7 @@ begin
     begin
       nspaces2 := 0;
       stmp2 := '';
-    end;
+    end;    }
 
     if odd(nspaces) then
       Dec(nspaces);
