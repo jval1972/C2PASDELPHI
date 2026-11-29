@@ -686,6 +686,125 @@ begin
     (s1 = 'file');
 end;
 
+const
+  CV_CONST = 1;
+  CV_STATIC = 1 shl 1;
+  CV_STRUCT = 1 shl 2;
+  CV_INLINE = 1 shl 3;
+  CV_VOLATILE = 1 shl 4;
+  CV_REGISTER = 1 shl 5;
+  CV_EXTRERN = 1 shl 6;
+  CV_POINTER = 1 shl 7;
+  CV_INVALID = 1 shl 30;
+
+function GetCVarDeclarationType(const line: string; var flags: LongWord): string;
+var
+  sl: TStringList;
+  i, nspaces: Integer;
+  stmp, scomment, scheck: string;
+
+begin
+  Result := line;
+  flags := 0;
+
+  nspaces := 0;
+  for i := 1 to Length(line) do
+    if line[i] = ' ' then
+      Inc(nspaces);
+
+  stmp := Trim(line);
+  splitcomment(stmp, scomment);
+
+  sl := string2stringlist(stmp, ' ');
+  trimstringlistitems(sl);
+  removeblanclines(sl);
+
+  while True do
+  begin
+    if sl.Count = 0 then
+      Break;
+    scheck := LowerCase(sl.Strings[0]);
+    if scheck = 'const' then
+    begin
+      flags := flags or CV_CONST;
+      sl.Delete(0);
+    end
+    else if scheck = 'static' then
+    begin
+      flags := flags or CV_STATIC;
+      sl.Delete(0);
+    end
+    else if scheck = '*' then
+    begin
+      flags := flags or CV_POINTER;
+      sl.Delete(0);
+    end
+    else if scheck = 'struct' then
+    begin
+      flags := flags or CV_STRUCT;
+      sl.Delete(0);
+    end
+    else if scheck = 'struct*' then
+    begin
+      flags := flags or CV_STRUCT or CV_POINTER;
+      sl.Delete(0);
+    end
+    else if scheck = 'inline' then
+    begin
+      flags := flags or CV_INLINE;
+      sl.Delete(0);
+    end
+    else if scheck = 'volatile' then
+    begin
+      flags := flags or CV_VOLATILE;
+      sl.Delete(0);
+    end
+    else if scheck = 'register' then
+    begin
+      flags := flags or CV_REGISTER;
+      sl.Delete(0);
+    end
+    else if scheck = 'extern' then
+    begin
+      flags := flags or CV_EXTRERN;
+      sl.Delete(0);
+    end
+    else
+      Break;
+  end;
+
+  Resolve2WordCTypes(sl);
+
+  if sl.Count = 0 then
+  begin
+    flags := flags or CV_INVALID;
+    sl.Free;
+    Exit;
+  end;
+
+  stmp := '';
+  for i := 0 to sl.Count - 1 do
+  begin
+    stmp := stmp + sl.Strings[i];
+    if i < sl.Count - 1 then
+      stmp := stmp + ' ';
+  end;
+
+  sl.Free;
+
+  if Pos1('*', stmp) or Pos1('^', stmp) then
+  begin
+    Delete(stmp, 1, 1);
+    flags := flags or CV_POINTER;
+  end;
+  
+  for i := 1 to nspaces do
+    stmp := ' ' + stmp;
+
+  joincomment(stmp, scomment);
+  Result := stmp;
+end;
+
 function islikefunc(const stmp: string): boolean;
 var
   stmp0, scomment: string;
