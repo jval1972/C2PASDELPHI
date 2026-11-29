@@ -1017,7 +1017,7 @@ begin
   else
     start := 1;
 
-  for i := start to length(stmp) do
+  for i := start to Length(stmp) do
     if not (stmp[i] in ['A'..'Z']) then
       if not (stmp[i] in ['a'..'z']) then
         if not (stmp[i] in ['1'..'9', '0', '_', '.', '/','[',']']) then
@@ -1055,7 +1055,7 @@ begin
   else
     start := 1;
 
-  for i := start to length(stmp) do
+  for i := start to Length(stmp) do
     if not (stmp[i] in ['A'..'Z']) then
       if not (stmp[i] in ['a'..'z']) then
         if not (stmp[i] in ['1'..'9', '0', '_', '[',']']) then
@@ -1086,7 +1086,7 @@ begin
   if stmp[1] = '$' then
     Exit;
 
-  for i := 1 to length(stmp) do
+  for i := 1 to Length(stmp) do
     if not (stmp[i] in ['A'..'Z']) then
       if not (stmp[i] in ['a'..'z']) then
         if not (stmp[i] in ['1'..'9', '0', '_']) then
@@ -1108,7 +1108,7 @@ begin
   if stmp[1] in ['1'..'9', '0'] then
     Exit;
 
-  for i := 1 to length(stmp) do
+  for i := 1 to Length(stmp) do
     if not (stmp[i] in ['A'..'Z']) then
       if not (stmp[i] in ['a'..'z']) then
         if not (stmp[i] in ['1'..'9', '0', '_']) then
@@ -1178,7 +1178,7 @@ begin
   if stmp[1] = '$' then
     Exit;
 
-  for i := 1 to length(stmp) do
+  for i := 1 to Length(stmp) do
     if not (stmp[i] in ['A'..'Z']) then
       if not (stmp[i] in ['a'..'z']) then
         if not (stmp[i] in ['1'..'9', '0', '_', '.', '[', ']']) then
@@ -1433,7 +1433,7 @@ begin
   s2.Free;
 end;
 
-function ConvertNaive_Pass0(const sinp: string): string;
+function ConvertNaive_Pass0_string_encode(const sinp: string): string;
 begin
   if sinp = '' then
   begin
@@ -1454,7 +1454,7 @@ begin
 
 end;
 
-function ConvertNaive_Pass1(const sinp: string): string;
+function ConvertNaive_Pass1_replaces(const sinp: string): string;
 begin
   Result := MakeBrackets(sinp);
 
@@ -1561,7 +1561,7 @@ begin
   Result := StringReplace(Result, ' NULL;', ' nil;', [rfReplaceAll, rfIgnoreCase]);
 end;
 
-function ConvertNaive_Pass2(const sinp: string): string;
+function ConvertNaive_Pass2_const_array(const sinp: string): string;
 var
   s, s2: TStringList;
   i, j: integer;
@@ -1749,7 +1749,7 @@ begin
       Continue;
 
     nspaces := 0;
-    for j := 1 to length(stmp) do
+    for j := 1 to Length(stmp) do
     begin
       if stmp[j] = ' ' then
         inc(nspaces)
@@ -1817,7 +1817,7 @@ begin
   s2.Free;
 end;
 
-function ConvertNaive_Pass3(const sinp: string): string;
+function ConvertNaive_Pass3_assignments_and_vars(const sinp: string): string;
 var
   s, s2: TStringList;
   sInit: TStringList; // variables initialization when declaring a variable
@@ -1841,9 +1841,9 @@ var
     start_skip: integer;
   begin
     Result := stmp;
-    if length(Result) = 0 then
+    if Length(Result) = 0 then
       Exit;
-    if stmp[length(Result)] <> ';' then
+    if stmp[Length(Result)] <> ';' then
       Exit;
     p := Pos('+:=', Result);
     if p < 1 then
@@ -1872,7 +1872,7 @@ var
     start_skip := 3;
     if stmp[p + start_skip] = '=' then
       inc(start_skip);
-    for ii := p + start_skip to length(Result) - 1 do
+    for ii := p + start_skip to Length(Result) - 1 do
       stmp2 := stmp2 + Result[ii];
 
     stmp1 := trim(stmp1);
@@ -1928,9 +1928,9 @@ var
       splitcomment(astmp, scomment);
       astmp := Trim(astmp);
       if (CharPos('*', astmp) < 1) and (CharPos('[', astmp) < 1) then
-        if astmp[length(astmp)] = ';' then
+        if astmp[Length(astmp)] = ';' then
         begin
-          astmp[length(astmp)] := ' ';
+          astmp[Length(astmp)] := ' ';
           for ii := 1 to Length(typ_in) do
             astmp[ii] := ' ';
           astmp := Trim(astmp);
@@ -2036,7 +2036,7 @@ begin
     if Trim(stmp) <> 'begin' then
     begin
       nspaces := 0;
-      for j := 1 to length(stmp) do
+      for j := 1 to Length(stmp) do
       begin
         if stmp[j] = ' ' then
           inc(nspaces)
@@ -2047,7 +2047,7 @@ begin
     else if i > 0 then
     begin
       nspaces := 0;
-      for j := 1 to length(s.Strings[i - 1]) do
+      for j := 1 to Length(s.Strings[i - 1]) do
       begin
         if s.Strings[i - 1][j] = ' ' then
           inc(nspaces)
@@ -2201,9 +2201,9 @@ begin
         splitcomment(stmp, scomment);
         stmp := Trim(stmp);
         if CharPos('[', stmp) < 1 then
-          if stmp[length(stmp)] = ';' then
+          if stmp[Length(stmp)] = ';' then
           begin
-            stmp[length(stmp)] := ' ';
+            stmp[Length(stmp)] := ' ';
             stmp[1] := ' ';
             stmp[2] := ' ';
             stmp[3] := ' ';
@@ -2220,7 +2220,7 @@ begin
       begin
         splitcomment(stmp, scomment);
         stmp := Trim(stmp);
-        if (stmp[length(stmp)] = ')') and (Pos(' then ', stmp) = 0) then
+        if (stmp[Length(stmp)] = ')') and (Pos(' then ', stmp) = 0) then
         begin
           stmp[1] := ' ';
           stmp[2] := ' ';
@@ -2235,7 +2235,7 @@ begin
       begin
         splitcomment(stmp, scomment);
         stmp := Trim(stmp);
-        if (stmp[length(stmp)] = ')') and (Pos(' do ', stmp) = 0) then
+        if (stmp[Length(stmp)] = ')') and (Pos(' do ', stmp) = 0) then
         begin
           stmp[1] := ' ';
           stmp[2] := ' ';
@@ -2259,7 +2259,7 @@ begin
 
         splitcomment(stmp, scomment);
         stmp := Trim(stmp);
-        if stmp[length(stmp)] = ')' then
+        if stmp[Length(stmp)] = ')' then
           if i < s.Count - 1 then
             if Trim(s.Strings[i + 1]) = 'begin' then
             begin
@@ -2284,7 +2284,7 @@ begin
         stmp := Trim(stmp);
         if  (CharPos('=', stmp) = 0) and (CharPos('(', stmp) > 0) then
         begin
-          if stmp[length(stmp)] = ';' then
+          if stmp[Length(stmp)] = ';' then
           begin
             stmp[1] := ' ';
             stmp[2] := ' ';
@@ -2294,7 +2294,7 @@ begin
             stmp := 'procedure ' + stmp;
             changed := True;
           end
-          else if stmp[length(stmp)] = ')' then
+          else if stmp[Length(stmp)] = ')' then
           begin
             stmp[1] := ' ';
             stmp[2] := ' ';
@@ -2314,10 +2314,10 @@ begin
         splitstring(stmp, str1, str2);
         splitstring(str2, str1, str3);
         if (secondword(stmp) = 'void') and (CharPos('=', stmp) = 0) and (CharPos('(', stmp) > 0) then
-          if str3[length(str3)] in [';', ')'] then
+          if str3[Length(str3)] in [';', ')'] then
           begin
             stmp := 'procedure ' + str3;
-            if str3[length(str3)] = ')' then
+            if str3[Length(str3)] = ')' then
               stmp := stmp + ';';
             changed := True;
           end;
@@ -2366,7 +2366,7 @@ begin
   sInit.Free;
 end;
 
-function ConvertNaive_Pass4(const sinp: string): string;
+function ConvertNaive_Pass4_parenthesis_and_funcs(const sinp: string): string;
 var
   s: TStringList;
   i, j: integer;
@@ -2874,7 +2874,7 @@ begin
   s.Free;
 end;
 
-function ConvertNaive_Pass5(const sinp: string): string;
+function ConvertNaive_Pass5_replaces(const sinp: string): string;
 begin
   Result := sinp;
 
@@ -2897,7 +2897,7 @@ begin
   Result := StringReplace(Result, ' or  ', ' or ', [rfReplaceAll, rfIgnoreCase]);
 end;
 
-function ConvertNaive_Pass6(const sinp: string): string;
+function ConvertNaive_Pass6_alignment(const sinp: string): string;
 var
   s, s2: TStringList;
   i, j: integer;
@@ -2914,7 +2914,7 @@ begin
   begin
     stmp := s.Strings[i];
     nspaces := 0;
-    for j := 1 to length(stmp) do
+    for j := 1 to Length(stmp) do
     begin
       if stmp[j] = ' ' then
         inc(nspaces)
@@ -2924,24 +2924,6 @@ begin
     stmp := Trim(stmp);
 
     GetPrevLineSpacing(s2, i - 1, stmp2, nspaces2);
-{    if i > 0 then
-    begin
-      stmp2 := s2.Strings[i - 1];
-      nspaces2 := 0;
-      for j := 1 to length(stmp2) do
-      begin
-        if stmp2[j] = ' ' then
-          inc(nspaces2)
-        else
-          break;
-      end;
-      stmp2 := Trim(stmp2);
-    end
-    else
-    begin
-      nspaces2 := 0;
-      stmp2 := '';
-    end;    }
 
     if odd(nspaces) then
       Dec(nspaces);
@@ -3159,7 +3141,7 @@ begin
       end;
 end;
 
-function ConvertNaive_Pass7(const sinp: string): string;
+function ConvertNaive_Pass7_loops_and_pointers(const sinp: string): string;
 var
   s, s2: TStringList;
   i, j: integer;
@@ -3526,7 +3508,7 @@ begin
   begin
     stmp := s.Strings[i];
     nspaces := 0;
-    for j := 1 to length(stmp) do
+    for j := 1 to Length(stmp) do
     begin
       if stmp[j] = ' ' then
         inc(nspaces)
@@ -3587,8 +3569,8 @@ begin
 
         if (p3 > 0) and (token <> '') then
         begin
-          if token[length(token)] = ';' then
-            SetLength(token, length(token) - 1);
+          if token[Length(token)] = ';' then
+            SetLength(token, Length(token) - 1);
           token := Trim(token);
           if isidentifier(token) then
           begin
@@ -3759,7 +3741,7 @@ begin
   begin
     stmp := s.Strings[i];
     nspaces := 0;
-    for j := 1 to length(stmp) do
+    for j := 1 to Length(stmp) do
     begin
       if stmp[j] = ' ' then
         inc(nspaces)
@@ -3832,9 +3814,20 @@ begin
   s.Free;
   s2.Free;
 end;
+      
+function ConvertNaive_Pass8_decode_strings_and_defines(const sinp: string): string;
+var
+  stmp0: string;
+begin
+  stmp0 := StringReplace(sinp, '  do'#13#10, ' do'#13#10, [rfReplaceAll, rfIgnoreCase]);
+  stmp0 := StringReplace(stmp0, #13#10' do'#13#10, #13#10'  do'#13#10, [rfReplaceAll, rfIgnoreCase]);
+  stmp0 := StringReplace(stmp0, '  then', ' then', [rfReplaceAll, rfIgnoreCase]);
+  stmp0 := StringReplace(stmp0, ' / SizeOf(', ' div SizeOf(', [rfReplaceAll, rfIgnoreCase]);
+  stmp0 := _make_defines(stmp0);
+  Result := DecodeStrings(stmp0)
+end;
 
-
-function ConvertNaive_Pass8(const sinp: string): string;
+function ConvertNaive_Pass9_ternary_and_conditionals(const sinp: string): string;
 var
   s, s2, s3: TStringList;
   i, j, idx: integer;
@@ -3849,17 +3842,13 @@ begin
   s := TStringList.Create;
   s2 := TStringList.Create;
 
-  stmp0 := StringReplace(sinp, '  do', ' do', [rfReplaceAll, rfIgnoreCase]);
-  stmp0 := StringReplace(sinp, '  then', ' then', [rfReplaceAll, rfIgnoreCase]);
-  stmp0 := StringReplace(stmp0, ' / SizeOf(', ' div SizeOf(', [rfReplaceAll, rfIgnoreCase]);
-  stmp0 := _make_defines(stmp0);
-  s.Text := DecodeStrings(stmp0);
+  s.Text := sinp;
 
   for i := 0 to s.Count - 1 do
   begin
     stmp := s.Strings[i];
     nspaces := 0;
-    for j := 1 to length(stmp) do
+    for j := 1 to Length(stmp) do
     begin
       if stmp[j] = ' ' then
         inc(nspaces)
@@ -3889,7 +3878,7 @@ begin
     begin
       stmp2 := s.Strings[i - 1];
       nspaces2 := 0;
-      for j := 1 to length(stmp2) do
+      for j := 1 to Length(stmp2) do
       begin
         if stmp2[j] = ' ' then
           inc(nspaces2)
@@ -4405,7 +4394,7 @@ begin
   s2.Free;
 end;
 
-function ConvertNaive_Pass9(const sinp: string): string;
+function ConvertNaive_Pass10_array_vars(const sinp: string): string;
 var
   s, s2: TStringList;
   i, j: integer;
@@ -4553,7 +4542,7 @@ begin
       Continue;
 
     nspaces := 0;
-    for j := 1 to length(stmp) do
+    for j := 1 to Length(stmp) do
     begin
       if stmp[j] = ' ' then
         inc(nspaces)
@@ -4625,16 +4614,17 @@ end;
 
 function ConvertNaive(const sinp: string): string;
 begin
-  Result := ConvertNaive_Pass0(sinp);
-  Result := ConvertNaive_Pass1(Result);
-  Result := ConvertNaive_Pass2(Result);
-  Result := ConvertNaive_Pass3(Result);
-  Result := ConvertNaive_Pass4(Result);
-  Result := ConvertNaive_Pass5(Result);
-  Result := ConvertNaive_Pass6(Result);
-  Result := ConvertNaive_Pass7(Result);
-  Result := ConvertNaive_Pass8(Result);
-  Result := ConvertNaive_Pass9(Result);
+  Result := ConvertNaive_Pass0_string_encode(sinp);
+  Result := ConvertNaive_Pass1_replaces(Result);
+  Result := ConvertNaive_Pass2_const_array(Result);
+  Result := ConvertNaive_Pass3_assignments_and_vars(Result);
+  Result := ConvertNaive_Pass4_parenthesis_and_funcs(Result);
+  Result := ConvertNaive_Pass5_replaces(Result);
+  Result := ConvertNaive_Pass6_alignment(Result);
+  Result := ConvertNaive_Pass7_loops_and_pointers(Result);
+  Result := ConvertNaive_Pass8_decode_strings_and_defines(Result);
+  Result := ConvertNaive_Pass9_ternary_and_conditionals(Result);
+  Result := ConvertNaive_Pass10_array_vars(Result);
 end;
 
 end.
