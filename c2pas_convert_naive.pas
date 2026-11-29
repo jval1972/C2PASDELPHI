@@ -2950,7 +2950,9 @@ begin
     end
 
     else if Pos1('while ', stmp) or (stmp2 = 'end;') or (stmp2 = 'end') then
-      nspaces := nspaces2;
+      nspaces := nspaces2
+    else if stmp = 'const' then
+      nspaces := 0;
 
     stmp := Trim(stmp);
     for j := 1 to nspaces do
