@@ -1881,7 +1881,7 @@ begin
             cnt := 6
           else
             cnt := 8;
-          for j := 0 to cnt do
+          for j := 1 to cnt do
             stmp[j] := ' ';
           stmp := Trim(stmp);
           stmp := '  ' + stmp + ': LongWord;';
@@ -2019,7 +2019,7 @@ begin
             cnt := 5
           else
             cnt := 7;
-          for j := 0 to cnt do
+          for j := 1 to cnt do
             stmp[j] := ' ';
           stmp := Trim(stmp);
           stmp := '  ' + stmp + ': int64;';
