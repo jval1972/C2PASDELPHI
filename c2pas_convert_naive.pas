@@ -1826,8 +1826,6 @@ var
   str1, str2, str3: string;
   nspaces: integer;
   changed: boolean;
-  beginhack: boolean;
-  spacehack: boolean;
   ustmp, sstmp, vstmp: string;
   isunsigned: Boolean;
   issigned: Boolean;
@@ -2008,7 +2006,6 @@ begin
   begin
     stmp := s.Strings[i];
     changed := False;
-    beginhack := False;
 
     if Pos1('PUBLIC ', Trim(stmp)) then
     begin
@@ -2058,14 +2055,6 @@ begin
           break;
       end;
       changed := True;
-      beginhack := True;
-    end;
-
-    spacehack := False;
-    if nspaces = 1 then
-    begin
-      spacehack := True;
-      nspaces := 2;
     end;
 
     stmp := Trim(s.Strings[i]);
@@ -2351,20 +2340,8 @@ begin
       end;
     end;
 
-    if not changed then
-      if spacehack then
-      begin
-        for j := 1 to nspaces do
-          stmp := ' ' + stmp;
-        changed := True;
-      end;
-
-    if changed then
-      if beginhack then
-      begin
-        for j := 1 to nspaces do
-          stmp := ' ' + stmp;
-      end;
+    for j := 1 to nspaces do
+      stmp := ' ' + stmp;
 
     s2.Add(stmp);
 
