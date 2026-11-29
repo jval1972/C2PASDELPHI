@@ -275,7 +275,7 @@ begin
     Result := 'Pint64'
   else if s1 = 'void*' then
     Result := 'Pointer'
-  else if (s1 = 'file*') or (s1 = '^file') or (s1 = 'FILE') then
+  else if (s1 = 'file*') or (s1 = '^file') or (s1 = 'FILE') or (s1 = 'FILE*') then
     Result := 'file'
   else
     Result := s;
