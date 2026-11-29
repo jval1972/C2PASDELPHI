@@ -361,7 +361,7 @@ begin
     end
     else if s0 = 'signed' then
     begin
-      if (LowerCase(s1) = 'byte') or (LowerCase(s1) = 'char') then
+      if (s1 = 'byte') or (s1 = 'char') then
       begin
         sL.Delete(ii);
         sL.Strings[ii] := 'ShortInt';
