@@ -391,6 +391,7 @@ var
     isstruct: Boolean;
     idx, ii: Integer;
     rest: string;
+    ptype: string;
   begin
     Result := Trim(parm);
 
@@ -505,7 +506,11 @@ var
       s2.Strings[1] := rest;
     end;
 
-    Result := Result + s2.Strings[1] + ': ' + C2Pastype(s2.Strings[0]);
+    ptype := C2Pastype(s2.Strings[0]);
+    if ptype = 'file' then
+      Result := 'var ' + Result + s2.Strings[1] + ': file' 
+    else
+      Result := Result + s2.Strings[1] + ': ' + ptype;
 
     s2.Free;
   end;
@@ -543,7 +548,7 @@ begin
 
   sl.Free;
 
-  Result := Trim(stmp);
+  Result := StringReplaceWholeWord(Trim(stmp), '^file', 'file');
 end;
 
 procedure splitcomment(var sin: string; out scomment: string);
@@ -2480,6 +2485,9 @@ var
 
     if isforward then
       stmp := stmp + ' forward;';
+
+    stmp := StringReplaceWholeWord(stmp, '^file', 'file');
+
 
     s_rest := '';
     if isinline then
