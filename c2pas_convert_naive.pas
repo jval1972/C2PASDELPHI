@@ -2428,7 +2428,7 @@ var
 
     if Pos1('return', stmp0) then
       Exit;
-      
+
     sl := string2stringlist(stmp0, ' ');
     removeblanclines(sl);
 
@@ -2780,35 +2780,50 @@ var
     changed := True;
   end;
 
-  procedure removeparenthesis;
+  function removeparenthesis(const sfront, sback: string; const sadd: string): boolean;
   var
     xx: integer;
     p1, p2: integer;
+    stmp1: string;
   begin
-    p1 := 0;
-    p2 := 0;
-    for xx := 1 to Length(stmp) do
+    Result := False;
+    p1 := CountChr(stmp, '(');
+    p2 := CountChr(stmp, ')');
+    if (p1 <> 1) or (p2 <> 1) then
+      Exit;
+
+    stmp1 := stmp;
+    if not Pos1(sfront, stmp1) then
+      Exit;
+    if Pos(sback, stmp1) <> Length(stmp1) - Length(sback) + 1 then
+      Exit;
+
+    for xx := 0 to 3 do
     begin
-      if stmp[xx] = '(' then
-        inc(p1)
-      else if stmp[xx] = ')' then
-        inc(p2);
+      stmp1 := stringreplace(stmp1, ' (', '(', [rfReplaceAll, rfIgnoreCase]);
+      stmp1 := stringreplace(stmp1, ') ', ')', [rfReplaceAll, rfIgnoreCase]);
     end;
-    if (p1 = 1) and (p2 = 1) then
+
+    if CharPos('(', sfront) = 0 then
+      if not Pos1(sfront + '(', stmp1) then
+        Exit;
+    if CharPos(')', sback) = 0 then
+      if Pos(')' + sback, stmp1) <> Length(stmp1) - Length(sback) then
+        Exit;
+
+    p1 := CharPos('(', stmp1);
+    p2 := CharPos(')', stmp1);
     begin
-      p1 := CharPos('(', stmp);
-      p2 := CharPos(')', stmp);
-      if p1 < p2 then
-      begin
-        for xx := 1 to Length(stmp) do
-          if stmp[xx] in ['(', ')'] then
-            stmp[xx] := ' ';
         stmp := stringreplace(stmp, '  ', ' ', [rfReplaceAll, rfIgnoreCase]);
         stmp := stringreplace(stmp, '  ', ' ', [rfReplaceAll, rfIgnoreCase]);
         for xx := 1 to nspaces do
           stmp := ' ' + stmp;
         changed := True;
       end;
+      stmp1 := stringreplace(stmp1, '  ', ' ', [rfReplaceAll, rfIgnoreCase]);
+      stmp := Trim(stmp1) + sadd;
+      changed := True;
+      Result := True;
     end;
   end;
 
@@ -2817,13 +2832,12 @@ begin
 
   s.Text := sinp;
 
-  nspaces := 0;
   for i := 0 to s.Count - 1 do
   begin
     stmp := s.Strings[i];
     changed := False;
     nspaces := 0;
-    for j := 1 to length(stmp) do
+    for j := 1 to Length(stmp) do
     begin
       if stmp[j] = ' ' then
         inc(nspaces)
@@ -2834,23 +2848,19 @@ begin
     splitcomment(stmp, scomment);
 
     stmp := Trim(stmp);
-    if Pos1('if ', stmp) and (Pos(' then', stmp) = Length(stmp) - 4) then
-      removeparenthesis
-    else if Pos1('while ', stmp) and (Pos(' do', stmp) = Length(stmp) - 2) then
-      removeparenthesis
-    else if Pos1('else if ', stmp) and (Pos(' then', stmp) = Length(stmp) - 4) then
-      removeparenthesis
-    else if Pos1('case ', stmp) and (CharPos(')', stmp) = Length(stmp)) then
-    begin
-      removeparenthesis;
-      stmp := stmp + ' of'
-    end
-    else
-      _try_function;
+
+    if not removeparenthesis('if', 'then', '') then
+      if not removeparenthesis('while', 'do', '') then
+        if not removeparenthesis('else if', 'then', '') then
+          if not removeparenthesis('case', ')', ' of') then
+            _try_function;
 
     if changed then
     begin
       joincomment(stmp, scomment);
+      stmp := Trim(stmp);
+      for j := 1 to nspaces do
+        stmp := ' ' + stmp;
       s.Strings[i] := stmp;
     end;
   end;
