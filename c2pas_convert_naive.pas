@@ -1875,8 +1875,8 @@ var
     for ii := p + start_skip to Length(Result) - 1 do
       stmp2 := stmp2 + Result[ii];
 
-    stmp1 := trim(stmp1);
-    stmp2 := trim(stmp2);
+    stmp1 := Trim(stmp1);
+    stmp2 := Trim(stmp2);
 
     elsehack := False;
     if Pos('else ', stmp1) > 0 then
