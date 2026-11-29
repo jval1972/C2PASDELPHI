@@ -1577,7 +1577,7 @@ begin
 
     if (src[i] = '/') and (src[i + 1] = '/') then
     try
-      fi := 0;;
+      fi := 0;
       for j := code_start to i - 1 do
       begin
         frac[fi] := src[j];
