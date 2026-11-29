@@ -56,7 +56,7 @@ const
 
 function EncodeStrings(const inp: string): string;
 var
-  i: Integer;
+  i, j, slashcnt: Integer;
   cnt: Integer;
   incomment: boolean;
   inlinecomment: boolean;
@@ -66,7 +66,10 @@ var
   function _add_string: string;
   begin
     if stoken = '' then
+    begin
+      Result := '(' + STR_PREFIX + '0)';
       Exit;
+    end;
 
     Inc(cnt);
     Result := '(' + STR_PREFIX + IntToStr(cnt) + ')';
@@ -78,6 +81,10 @@ begin
   cnv_strings := TStringList.Create;
 
   cnt := 0;
+
+  // blanc string
+  cnv_strings.AddObject(Result, TStringObject.Create(''));
+
   Result := '';
   incomment := False;
   inlinecomment := False;
@@ -88,7 +95,19 @@ begin
   begin
     if inp[i] = '"' then
     begin
-      if not (incomment or inlinecomment) then
+      slashcnt := 0;
+      if instring then
+      begin
+        for j := Length(stoken) downto 1 do
+          if stoken[j] = '\' then
+            Inc(slashcnt)
+          else
+            Break;
+      end;
+
+      if instring and Odd(slashcnt) then
+        stoken := stoken + '"'
+      else if not (incomment or inlinecomment) then
       begin
         instring := not instring;
         if not instring then
@@ -135,7 +154,8 @@ var
   i, j, len: Integer;
   stmp, stmp2: string;
   q, q2: string;
-  skip, skip1, skip2: boolean;
+  skip, skip1, skip2: Boolean;
+  qstart, qend: Boolean; // Put quote in start or finish
 begin
   Result := inp;
   for i := 0 to cnv_strings.Count - 1 do
@@ -147,6 +167,8 @@ begin
     skip := False;
     skip1 := False;
     skip2 := False;
+    qstart := False;
+    qend := False;
     for j := 1 to len do
     begin
       if skip then
@@ -189,25 +211,45 @@ begin
         else if stmp[j + 1] = 'b' then
           stmp2 := stmp2 + q + '#8' + q2
         else if stmp[j + 1] = 'e' then
-          stmp2 := stmp2 + q + '$1B' + q2
-        else if stmp[j + 1] = 'e' then
           stmp2 := stmp2 + q + '$C' + q2
-        else if stmp[j + 1] = 'n' then
-          stmp2 := stmp2 + q + '#10' + q2
-        else if stmp[j + 1] = 'r' then
-          stmp2 := stmp2 + q + '#13' + q2
         else if stmp[j + 1] = 't' then
           stmp2 := stmp2 + q + '#9' + q2
+        else if stmp[j + 1] = 'n' then
+          stmp2 := stmp2 + q + '#10' + q2
         else if stmp[j + 1] = 'v' then
-          stmp2 := stmp2 + q + '$B' + q2
+          stmp2 := stmp2 + q + '#11' + q2
+        else if stmp[j + 1] = 'f' then
+          stmp2 := stmp2 + q + '#12' + q2
+        else if stmp[j + 1] = 'r' then
+          stmp2 := stmp2 + q + '#13' + q2
+        else if stmp[j + 1] = 'e' then
+          stmp2 := stmp2 + q + '#27' + q2
         else if stmp[j + 1] = '\' then
-          stmp2 := stmp2 + '\'
+        begin
+          if j = 1 then
+            stmp2 := stmp2 + '''';
+          stmp2 := stmp2 + '\';
+          if j = len - 1 then
+            stmp2 := stmp2 + '''';
+        end
         else if stmp[j + 1] = '''' then
           stmp2 := stmp2 + q + '$27' + q2
         else if stmp[j + 1] = '"' then
-          stmp2 := stmp2 + '"'
+        begin
+          if j = 1 then
+            stmp2 := stmp2 + '''';
+          stmp2 := stmp2 + '"';
+          if j = len - 1 then
+            stmp2 := stmp2 + '''';
+        end
         else if stmp[j + 1] = '?' then
-          stmp2 := stmp2 + '?'
+        begin
+          if j = 1 then
+            stmp2 := stmp2 + '''';
+          stmp2 := stmp2 + '?';
+          if j = len - 1 then
+            stmp2 := stmp2 + '''';
+        end
         else
         begin
           stmp2 := stmp2 + '\';
@@ -219,12 +261,18 @@ begin
       else
         stmp2 := stmp2 + stmp[j];
       if j = 1 then
-        stmp2 := '''' + stmp2
-      else if j = len then
-        stmp2 := stmp2 + '''';
+        qstart := True;
+      if j = len then
+        qend := True;
     end;
 
+    if qstart then
+      stmp2 := '''' + stmp2;
+    if qend then
+      stmp2 := stmp2 + '''';
     stmp2 := StringReplace(stmp2, '''''', '', [rfReplaceAll, rfIgnoreCase]);
+    if stmp2 = '' then
+      stmp2 := '''''';
 
     Result := StringReplace(Result, cnv_strings.Strings[i], stmp2, [rfReplaceAll, rfIgnoreCase]);
     (cnv_strings.Objects[i] as TStringObject).Free;
@@ -702,7 +750,6 @@ var
   sl: TStringList;
   i, nspaces: Integer;
   stmp, scomment, scheck: string;
-
 begin
   Result := line;
   flags := 0;
@@ -797,7 +844,7 @@ begin
     Delete(stmp, 1, 1);
     flags := flags or CV_POINTER;
   end;
-  
+
   for i := 1 to nspaces do
     stmp := ' ' + stmp;
 
@@ -3783,7 +3830,7 @@ begin
     else
       stmp0 := '';
 
-    stmp := StringReplace(stmp, '"', #255, [rfReplaceAll, rfIgnoreCase]);
+   { stmp := StringReplace(stmp, '"', #255, [rfReplaceAll, rfIgnoreCase]);
     if CountChr(stmp, #255) = 2 then
       if (stmp[1] = #255) and (stmp[Length(stmp)] = #255) then
       begin
@@ -3820,7 +3867,7 @@ begin
       end;
 
     stmp := StringReplace(stmp, #255, '''', [rfReplaceAll, rfIgnoreCase]);
-    stmp := StringReplace(stmp, #254, '''', [rfReplaceAll, rfIgnoreCase]);
+    stmp := StringReplace(stmp, #254, '''', [rfReplaceAll, rfIgnoreCase]); }
 
     stmp := stmp + stmp0;
 
