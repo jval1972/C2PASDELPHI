@@ -688,6 +688,54 @@ begin
     sin := sin + ' ' + scomment;
 end;
 
+function gather_assigns(const sinp: string; sL: TStringList; out vname: string): Integer;
+var
+  p1, p2: Integer;
+  s1, s2, rname: string;
+  i: Integer;
+begin
+  Result := 0;
+  vname := sinp;
+
+  p1 := Pos(':=', sinp);
+  if p1 <= 0 then
+    Exit;
+
+  p2 := CharPos(':', sinp);
+  if p1 <> p2 then
+  begin
+    vname := '';
+    Exit;
+  end;
+
+  s1 := '';
+  for i := 1 to p1 - 1 do
+    s1 := s1 + sinp[i];
+  s1 := Trim(s1);
+  if s1 = '' then
+    Exit;
+
+  vname := s1;
+
+  s2 := '';
+  for i := p1 + 2 to Length(sinp) do
+  begin
+    if sinp[i] = ';' then
+      Break;
+    s2 := s2 + sinp[i];
+  end;
+  s2 := Trim(s2);
+  if s2 = '' then
+    Exit;
+
+  Result := gather_assigns(s2, sL, rname);
+  if rname <> '' then
+  begin
+    sL.Add(s1 + ' := ' + rname + ';');
+    Inc(Result);
+  end;
+end;
+
 function isCtypename(const s: string): boolean;
 var
   s1: string;
@@ -1742,10 +1790,11 @@ end;
 
 function ConvertNaive_Pass3(const sinp: string): string;
 var
-  s: TStringList;
-  i, j: integer;
+  s, s2: TStringList;
+  sInit: TStringList; // variables initialization when declaring a variable
+  i, j, k: integer;
   stmp, scomment: string;
-  s1, s2, s3: string;
+  str1, str2, str3: string;
   nspaces: integer;
   changed: boolean;
   beginhack: boolean;
@@ -1837,6 +1886,10 @@ var
   function _check_base_var(const typ_in, typ_out: string; astmp: string): Boolean;
   var
     ii: integer;
+    vname: string;
+    lst: TStringList;
+    parenthesis_lvl: Integer;
+    tmp1: string;
   begin
     Result := False;
 
@@ -1854,8 +1907,43 @@ var
           for ii := 1 to Length(typ_in) do
             astmp[ii] := ' ';
           astmp := Trim(astmp);
+
           // todo -> Parse astmp for initializations and add them after declaration
-          stmp := '  ' + astmp + ': ' + typ_out + ';';
+          tmp1 := astmp;
+          parenthesis_lvl := 0;
+          // Preserve commas in parenthesis, mark with #255
+          for ii := 1 to Length(tmp1) do
+          begin
+            if tmp1[ii] = '(' then
+              Inc(parenthesis_lvl)
+            else if tmp1[ii] = ')' then
+              Dec(parenthesis_lvl)
+            else if (tmp1[ii] = ',') and (parenthesis_lvl > 0) then
+              tmp1[ii] := #255;
+          end;
+          lst := string2stringlist(astmp, ',');
+          removeblanclines(lst);
+          // Restore commas in parenthesis
+          tmp1 := lst.Text;
+          for ii := 1 to Length(tmp1) do
+            if tmp1[ii] = #255 then
+              tmp1[ii] := ',';
+          lst.Text := tmp1;
+
+          stmp := '  ';
+          for ii := 0 to lst.Count - 1 do
+          begin
+            tmp1 := lst.Strings[ii];
+            if gather_assigns(tmp1, sInit, vname) > 0 then
+              stmp := stmp + vname
+            else
+              stmp := stmp + tmp1;
+            if ii < lst.Count - 1 then
+              stmp := stmp + ', ';
+          end;
+          lst.Free;
+          stmp := stmp + ': ' + typ_out + ';';
+          joincomment(stmp, scomment);
           changed := True;
         end;
       joincomment(astmp, scomment);
@@ -1881,6 +1969,8 @@ var
 
 begin
   s := TStringList.Create;
+  s2 := TStringList.Create;
+  sInit := TStringList.Create;
 
   s.Text := sinp;
 
@@ -2203,13 +2293,13 @@ begin
       begin
         splitcomment(stmp, scomment);
         stmp := Trim(stmp);
-        splitstring(stmp, s1, s2);
-        splitstring(s2, s1, s3);
+        splitstring(stmp, str1, str2);
+        splitstring(str2, str1, str3);
         if (secondword(stmp) = 'void') and (CharPos('=', stmp) = 0) and (CharPos('(', stmp) > 0) then
-          if s3[length(s3)] in [';', ')'] then
+          if str3[length(str3)] in [';', ')'] then
           begin
-            stmp := 'procedure ' + s3;
-            if s3[length(s3)] = ')' then
+            stmp := 'procedure ' + str3;
+            if str3[length(str3)] = ')' then
               stmp := stmp + ';';
             changed := True;
           end;
@@ -2241,18 +2331,33 @@ begin
       end;
 
     if changed then
-    begin
       if beginhack then
       begin
         for j := 1 to nspaces do
           stmp := ' ' + stmp;
       end;
-      s.Strings[i] := stmp;
+
+    s2.Add(stmp);
+
+    if sInit.Count > 0 then
+    begin
+      if nspaces < 2 then
+        nspaces := 2;
+      for k := 0 to sInit.Count - 1 do
+      begin
+        stmp := sInit.Strings[k];
+        for j := 1 to nspaces do
+          stmp := ' ' + stmp;
+        s2.Add(stmp);
+      end;
+      sInit.Clear;
     end;
   end;
 
-  Result := s.Text;
+  Result := s2.Text;
   s.Free;
+  s2.Free;
+  sInit.Free;
 end;
 
 function ConvertNaive_Pass4(const sinp: string): string;
