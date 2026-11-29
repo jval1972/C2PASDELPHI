@@ -2340,6 +2340,7 @@ begin
       end;
     end;
 
+    stmp := Trim(stmp);
     for j := 1 to nspaces do
       stmp := ' ' + stmp;
 
@@ -2946,7 +2947,10 @@ begin
         nspaces := nspaces2
       else
         nspaces := nspaces2 + 2;
-    end;
+    end
+
+    else if Pos1('while ', stmp) or (stmp2 = 'end;') or (stmp2 = 'end') then
+      nspaces := nspaces2;
 
     stmp := Trim(stmp);
     for j := 1 to nspaces do
