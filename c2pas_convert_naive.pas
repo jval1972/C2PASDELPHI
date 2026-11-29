@@ -4360,7 +4360,7 @@ var
     isconst := False;
     isstruct := False;
 
-    stmp1 := stmp;
+    stmp1 := Trim(stmp);
     fw := firstword(stmp1);
     if fw = 'static' then
     begin
@@ -4414,33 +4414,38 @@ var
       stmp := stmp + 'const ';
     if isstruct then
       stmp := stmp + 'struct ';
-    stmp := stmp + s_name + ': array[0..';
+    stmp := stmp + s_name;
 
     acomment := '';
     if IntToStr(StrToIntDef(s_size, 0)) = s_size then
     begin
+      acomment := '// [0..' + s_size + ' - 1]';
       s_size := IntToStr(StrToIntDef(s_size, 0) - 1);
-      acomment := '// ' + s_size + ' - 1';
       if scomment <> '' then
       begin
         if Pos1('//', scomment) or Pos1('/*', scomment) then
         begin
           scomment[1] := ' ';
           scomment[2] := ' ';
-        end
-        else
-          acomment := acomment + ' ';
-        scomment := acomment + scomment;
-      end;
+        end;
+        scomment := acomment + ' - ' + Trim(scomment);
+      end
+      else
+        scomment := acomment;
     end
     else if issingleidentifier(s_size) then
       s_size := s_size + ' - 1'
     else if isinsingleparenthesis(s_size) then
       s_size := s_size + ' - 1'
-    else
+    else if s_size <> '' then
       s_size := '(' + s_size + ') - 1';
 
-    stmp := stmp + s_size + '] of ' + C2Pastype(s_type) + ';';
+    if s_size <> '' then
+      stmp := stmp + ': array[0..' + s_size + '] of ' + C2Pastype(s_type) + ';'
+    else
+      stmp := stmp + ': array of ' + C2Pastype(s_type) + ';';
+    if nspaces < 2 then
+      nspaces := 2;
   end;
 
 begin
