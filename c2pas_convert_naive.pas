@@ -508,7 +508,11 @@ var
 
     ptype := C2Pastype(s2.Strings[0]);
     if ptype = 'file' then
-      Result := 'var ' + Result + s2.Strings[1] + ': file' 
+    begin
+      if Pos1('const ', Result) then
+        Delete(Result, 1, 6);
+      Result := 'var ' + Result + s2.Strings[1] + ': file';
+    end
     else
       Result := Result + s2.Strings[1] + ': ' + ptype;
 
