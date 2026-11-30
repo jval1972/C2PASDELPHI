@@ -4697,9 +4697,7 @@ begin
       end;
     end;
 
-    stmp := Trim(stmp);
-    for j := 1 to nspaces do
-      stmp := ' ' + stmp;
+    stmp := Spaces(nspaces) + Trim(stmp);
 
     s2.Add(stmp);
   end;
@@ -4709,7 +4707,70 @@ begin
   s2.Free;
 end;
 
-function ConvertNaive(const sinp: string): string;
+function TC2PasNaiveConverter.ConvertNaive_Pass11_formatting(const sinp: string; const pass: Integer): string;
+var
+  s, s2: TStringList;
+  i, j: integer;
+  stmp, stmp2: string;
+  nspaces, nspaces2: integer;
+begin
+  s := TStringList.Create;
+  s2 := TStringList.Create;
+
+  s.Text := sinp;
+
+  for i := 0 to s.Count - 1 do
+  begin
+    stmp := s.Strings[i];
+    if stmp = STR_SKIP then
+      Continue;
+
+    nspaces := CountLeadingSpaces(stmp);
+
+    stmp := Trim(stmp);
+
+    if pass = 1 then
+    if i < s.Count - 2 then
+      if stmp = 'begin' then
+      begin
+        j := i + 1;
+        while Trim(s.Strings[j]) = '' do
+        begin
+          if j >= s.Count - 2 then
+            Break;
+          s.Strings[j] := STR_SKIP;
+          Inc(j);
+        end;
+        if Pos1('//', Trim(s.Strings[j])) then
+        begin
+          stmp := stmp + ' ' + Trim(s.Strings[j]);
+          s.Strings[j] := STR_SKIP;
+        end;
+      end;
+
+    if pass = 2 then
+      if s2.Count > 0 then
+      begin
+        stmp2 := s2.Strings[s2.Count - 1];
+        if (Trim(stmp2) = 'begin') or Pos1('begin ', Trim(stmp2)) then
+        begin
+          nspaces2 := CountLeadingSpaces(stmp2);
+          if nspaces > nspaces2 + 2 then
+            nspaces := nspaces2 + 2;
+        end;
+      end;
+
+    stmp := Spaces(nspaces) + Trim(stmp);
+
+    s2.Add(stmp);
+  end;
+
+  Result := s2.Text;
+  s.Free;
+  s2.Free;
+end;
+
+function TC2PasNaiveConverter.ConvertNaive(const sinp: string): string;
 begin
   Result := ConvertNaive_Pass0_string_encode(sinp);
   Result := ConvertNaive_Pass1_replaces(Result);
@@ -4722,6 +4783,8 @@ begin
   Result := ConvertNaive_Pass8_decode_strings_and_defines(Result);
   Result := ConvertNaive_Pass9_ternary_and_conditionals(Result);
   Result := ConvertNaive_Pass10_array_vars(Result);
+  Result := ConvertNaive_Pass11_formatting(Result, 1);
+  Result := ConvertNaive_Pass11_formatting(Result, 2);
 
   Result := '// Created with c2pas v.' + I_VersionBuilt + #13#10#13#10 + Result;
 
