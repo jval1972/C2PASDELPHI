@@ -4621,7 +4621,7 @@ end;
 
 function ConvertNaive(const sinp: string): string;
 begin
-  Result := '// Created with c2pas v.' + I_VersionBuilt + #13#10#13#10 + inp;
+  Result := '// Created with c2pas v.' + I_VersionBuilt + #13#10#13#10 + sinp;
   Result := ConvertNaive_Pass0_string_encode(Result);
   Result := ConvertNaive_Pass1_replaces(Result);
   Result := ConvertNaive_Pass2_const_array(Result);
