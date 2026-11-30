@@ -37,6 +37,8 @@ type
     fPascal_Source: string;
     fchanged: Boolean;
     cnv_strings: TStringList;
+    c_reserved_words: TStringList;
+    pascal_reserved_words: TStringList;
     function ResolveSingleElseIfs(const sinp: string): string;
     function _make_chars(const sinp: string): string;
     function isinsingleparenthesis(const stmp1: string): boolean;
@@ -88,6 +90,7 @@ type
     function GetPascalSource: string;
   public
     constructor Create(const asrc: string  = ''); virtual;
+    destructor Destroy;
     property C_Source: string read fC_Source write SetCSource;
     property Pascal_Source: string read GetPascalSource;
   end;
@@ -95,7 +98,7 @@ type
 implementation
 
 uses
-  c2pas_memmgr, c2pas_utils;
+  c2pas_memmgr, c2pas_utils, c2pas_data;
 
 type
   TStringObject = class(TObject)
@@ -122,6 +125,17 @@ begin
   fchanged := False;
   if asrc <> '' then
     SetCSource(asrc);
+  c_reserved_words := TStringList.Create;
+  c_reserved_words.Text := C_RESERVED;
+  pascal_reserved_words := TStringList.Create;
+  pascal_reserved_words.Text := PASCAL_RESERVED;
+end;
+
+destructor TC2PasNaiveConverter.Destroy;
+begin
+  c_reserved_words.Free;
+  pascal_reserved_words.Free;
+  inherited;
 end;
 
 procedure TC2PasNaiveConverter.SetCSource(const src: string);
@@ -140,7 +154,6 @@ begin
 
   Result := fPascal_Source;
 end;
-
 
 function TC2PasNaiveConverter.EncodeStrings(const inp: string): string;
 var

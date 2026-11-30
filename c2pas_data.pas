@@ -38,8 +38,8 @@ const
     'void'#13#10 +
     'volatile'#13#10 +
     'while'#13#10;
-    
-  P_RESERVED =
+
+  PASCAL_RESERVED =
     'absolute'#13#10 +
     'and'#13#10 +
     'array'#13#10 +
@@ -84,6 +84,8 @@ const
     'operator'#13#10 +
     'or'#13#10 +
     'out'#13#10 +
+    'override'#13#10 +
+    'overload'#13#10 +
     'packed'#13#10 +
     'procedure'#13#10 +
     'program'#13#10 +
@@ -107,6 +109,7 @@ const
     'until'#13#10 +
     'uses'#13#10 +
     'var'#13#10 +
+    'variant'#13#10 +
     'while'#13#10 +
     'with'#13#10 +
     'xor'#13#10;
