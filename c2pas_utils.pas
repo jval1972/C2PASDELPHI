@@ -817,7 +817,8 @@ end;
 
 function OctToInt(const OctStr: string): Integer;
 var
-  i, Ch: Char;
+  i: Integer;
+  Ch: Char;
 begin
   Result := 0;
   for i := 1 to Length(OctStr) do
