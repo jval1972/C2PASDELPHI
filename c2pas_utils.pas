@@ -120,6 +120,8 @@ function StringReplaceWholeWord(const s_inp, s_old, s_new: string; const flags: 
 
 function I_VersionBuilt(fname: string = ''): string;
 
+function OctToInt(const OctStr: string): Integer;
+
 implementation
 
 procedure splitstring(const inp: string; var out1, out2: string; const splitter: string = ' '); overload;
@@ -806,6 +808,21 @@ begin
     res := pointer(LongWord(res) + 1);
   end;
   FreeMem(buffer, vsize + 1);
+end;
+
+function OctToInt(const OctStr: string): Integer;
+var
+  i, Ch: Char;
+begin
+  Result := 0;
+  for i := 1 to Length(OctStr) do
+  begin
+    Ch := OctStr[i];
+    if Ch in OCTNUMBER_CHARS then
+      Result := (Result shl 3) or (Ord(Ch) - Ord('0'))
+    else
+      Break; // ? Raise exception ?
+  end;
 end;
 
 end.
