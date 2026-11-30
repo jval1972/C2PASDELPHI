@@ -1433,6 +1433,126 @@ begin
   s2.Free;
 end;
 
+function _make_chars(const sinp: string): string;
+var
+  s, s2: TStringList;
+  i, j, p1: integer;
+  stmp, scomment: string;
+  nspaces: integer;
+  changed: Boolean;
+  c: Char;
+  oct: string;
+  octn: Integer;
+begin
+  s := TStringList.Create;
+  s2 := TStringList.Create;
+
+  s.Text := sinp;
+
+  for i := 0 to s.Count - 1 do
+  begin
+    stmp := s.Strings[i];
+    nspaces := 0;
+    for j := 1 to Length(stmp) do
+    begin
+      if stmp[j] = ' ' then
+        inc(nspaces)
+      else
+        break;
+    end;
+
+    stmp := Trim(stmp);
+    if stmp = '' then
+    begin
+      s2.Add('');
+      Continue;
+    end;
+
+    changed := False;
+
+    splitcomment(stmp, scomment);
+    if Pos('''\', stmp) > 0 then
+    begin
+      stmp := StringReplace(stmp, '''\a''', '''#7''', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''\b''', '''#8''', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''\t''', '''#9''', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''\n''', '''#10''', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''\r''', '''#13''', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''\v''', 'Chr($0B)', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''\f''', 'Chr($0C)', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''\e''', 'Chr($1B)', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''\?''', 'Chr($3F)', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''\\''', '''\''', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''\''''', '''''''''', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''\"''', 'Chr($22)', [rfReplaceAll, rfIgnoreCase]);
+
+      while True do
+      begin
+        p1 := Pos('''\x', stmp);
+        if p1 = 0 then
+          Break;
+        if p1 > Length(stmp) - 5 then
+          Break;
+        if (stmp[p1 + 3] in HEXNUMBER_CHARS) and (stmp[p1 + 4] in HEXNUMBER_CHARS) and (stmp[p1 + 5] = '''') then
+          stmp := StringReplace(stmp, '''\x' + stmp[p1 + 3] + stmp[p1 + 4] + stmp[p1 + 5], 'Chr($' + stmp[p1 + 3] + stmp[p1 + 4] + ')', [rfReplaceAll, rfIgnoreCase])
+        else
+          Break;
+      end;
+
+      for c := '0' to '3' do
+        while True do
+        begin
+          p1 := Pos('''\' + c, stmp);
+          if p1 = 0 then
+            Break;
+
+          if p1 > Length(stmp) - 4 then
+            Break;
+
+          oct := '';
+          for j := p1 + 2 to Length(stmp) do
+          begin
+            if stmp[i] in OCTNUMBER_CHARS then
+              oct := oct + stmp[i]
+            else
+              Break;
+            if Length(oct) = 3 then
+              Break;
+          end;
+          if oct = '' then
+            Break;
+          if stmp[p1 + Length(oct) + 3] <> '''' then
+            Break;
+
+          octn := OctToInt(oct);
+          if octn < 256 then
+            stmp := StringReplace(stmp, '''\' + oct + '''', 'Chr($' + IntToHex(octn, 2) + ')', [rfReplaceAll, rfIgnoreCase])
+          else
+            Break;
+        end;
+
+      changed := True;
+
+    end;
+
+    joincomment(stmp, scomment);
+
+    if changed then
+    begin
+      stmp := Trim(stmp);
+      for j := 1 to nspaces do
+        stmp := ' ' + stmp;
+      s2.Add(stmp);
+    end
+    else
+      s2.Add(s.Strings[i]);
+  end;
+
+  Result := s2.Text;
+  s.Free;
+  s2.Free;
+end;
+
 function ConvertNaive_Pass0_string_encode(const sinp: string): string;
 begin
   if sinp = '' then
@@ -1446,6 +1566,7 @@ begin
   else
     Result := sinp;
 
+  Result := _make_chars(Result);
   Result := EncodeStrings(Result);
 
   Result := StringReplace(Result, #13#10, #10, [rfReplaceAll, rfIgnoreCase]);
@@ -3820,7 +3941,7 @@ begin
   s.Free;
   s2.Free;
 end;
-      
+
 function ConvertNaive_Pass8_decode_strings_and_defines(const sinp: string): string;
 var
   stmp0: string;
@@ -3830,7 +3951,6 @@ begin
   stmp0 := StringReplace(stmp0, '  then', ' then', [rfReplaceAll, rfIgnoreCase]);
   stmp0 := StringReplace(stmp0, ' / SizeOf(', ' div SizeOf(', [rfReplaceAll, rfIgnoreCase]);
   stmp0 := _make_defines(stmp0);
-  SOS replace all '\n' with #10, all '\\' with '\' etc....
   Result := DecodeStrings(stmp0)
 end;
 
