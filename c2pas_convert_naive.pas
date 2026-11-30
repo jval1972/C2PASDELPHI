@@ -82,7 +82,7 @@ type
     function ConvertNaive_Pass8_decode_strings_and_defines(const sinp: string): string;
     function ConvertNaive_Pass9_ternary_and_conditionals(const sinp: string): string;
     function ConvertNaive_Pass10_array_vars(const sinp: string): string;
-    function ConvertNaive_Pass11_formatting(const sinp: string): string;
+    function ConvertNaive_Pass11_formatting(const sinp: string; const pass: Integer): string;
   protected
     procedure SetCSource(const src: string);
     function GetPascalSource: string;
@@ -919,10 +919,7 @@ begin
   Result := line;
   flags := 0;
 
-  nspaces := 0;
-  for i := 1 to Length(line) do
-    if line[i] = ' ' then
-      Inc(nspaces);
+  nspaces := CountLeadingSpaces(line);
 
   stmp := Trim(line);
   splitcomment(stmp, scomment);
@@ -1010,8 +1007,7 @@ begin
     flags := flags or CV_POINTER;
   end;
 
-  for i := 1 to nspaces do
-    stmp := ' ' + stmp;
+  stmp := Spaces(nspaces) + stmp;
 
   joincomment(stmp, scomment);
   Result := stmp;
@@ -1439,7 +1435,7 @@ end;
 function TC2PasNaiveConverter.ResolveSingleElseIfs(const sinp: string): string;
 var
   s, s2: TStringList;
-  i, j, p: Integer;
+  i, p: Integer;
   stmp1, stmp2, stmp3: string;
   scomment1, scomment2: string;
   nspaces, nspaces2: Integer;
@@ -1451,14 +1447,8 @@ begin
   for i := 0 to s.Count - 1 do
   begin
     stmp1 := s.Strings[i];
-    nspaces := 0;
-    for j := 1 to Length(stmp1) do
-    begin
-      if stmp1[j] = ' ' then
-        Inc(nspaces)
-      else
-        Break;
-    end;
+
+    nspaces := CountLeadingSpaces(stmp1);
 
     stmp1 := Trim(stmp1);
 
@@ -1466,14 +1456,7 @@ begin
       if (CharPos('{', stmp1) = 0) and (CharPos('}', stmp1) = 0) then
       begin
         stmp2 := s.Strings[i + 1];
-        nspaces2 := 0;
-        for j := 1 to Length(stmp2) do
-        begin
-          if stmp2[j] = ' ' then
-            Inc(nspaces2)
-          else
-            Break;
-        end;
+        nspaces2 := CountLeadingSpaces(stmp2);
         stmp2 := Trim(stmp2);
         if (CharPos('{', stmp2) = 0) and (CharPos('}', stmp2) = 0) and (Pos('else', stmp2) = 0) then
         begin
@@ -1489,16 +1472,14 @@ begin
               joincomment(stmp1, scomment1);
               stmp2 := stmp2 + #255;
               joincomment(stmp2, scomment2);
-              for j := 1 to nspaces2 do
-                stmp2 := ' ' + stmp2;
+              stmp2 := Spaces(nspaces2) + stmp2;
               s.Strings[i + 1] := stmp2;
             end;
           end;
         end;
       end;
 
-    for j := 1 to nspaces do
-      stmp1 := ' ' + stmp1;
+    stmp1 := Spaces(nspaces) + stmp1;
     s2.Add(stmp1);
   end;
 
@@ -1540,14 +1521,8 @@ begin
   for i := 0 to s.Count - 1 do
   begin
     stmp := s.Strings[i];
-    nspaces := 0;
-    for j := 1 to Length(stmp) do
-    begin
-      if stmp[j] = ' ' then
-        inc(nspaces)
-      else
-        break;
-    end;
+
+    nspaces := CountLeadingSpaces(stmp);
 
     stmp := Trim(stmp);
     if stmp = '' then
@@ -1628,8 +1603,7 @@ begin
     if changed then
     begin
       stmp := Trim(stmp);
-      for j := 1 to nspaces do
-        stmp := ' ' + stmp;
+      stmp := Spaces(nspaces) + stmp;
       s2.Add(stmp);
     end
     else
@@ -1773,7 +1747,7 @@ end;
 function TC2PasNaiveConverter.ConvertNaive_Pass2_const_array(const sinp: string): string;
 var
   s, s2: TStringList;
-  i, j: integer;
+  i: integer;
   stmp, stmp2, stmpt: string;
   nspaces: integer;
   scomment: string;
@@ -1957,14 +1931,7 @@ begin
     if stmp = STR_SKIP then
       Continue;
 
-    nspaces := 0;
-    for j := 1 to Length(stmp) do
-    begin
-      if stmp[j] = ' ' then
-        inc(nspaces)
-      else
-        break;
-    end;
+    nspaces := CountLeadingSpaces(stmp);
 
     stmp := Trim(stmp);
 
@@ -2003,20 +1970,15 @@ begin
 
       stmp := Trim(stmp);
 
-      for j := 1 to nspaces do
-        stmp := ' ' + stmp;
+      stmp := Spaces(nspaces) + stmp;
       s2.Add(stmp);
 
-      stmp := '';
-      for j := 1 to nspaces do
-        stmp := ' ' + stmp;
-      stmp := stmp + 'begin';
+      stmp := Spaces(nspaces) + 'begin';
       s2.Add(stmp);
     end
     else
     begin
-      for j := 1 to nspaces do
-        stmp2 := ' ' + stmp2;
+      stmp2 := Spaces(nspaces) + stmp2;
       s2.Add(stmp2);
     end;
   end;
@@ -2030,7 +1992,7 @@ function TC2PasNaiveConverter.ConvertNaive_Pass3_assignments_and_vars(const sinp
 var
   s, s2: TStringList;
   sInit: TStringList; // variables initialization when declaring a variable
-  i, j, k: integer;
+  i, k: integer;
   stmp, scomment: string;
   str1, str2, str3: string;
   nspaces: integer;
@@ -2244,25 +2206,11 @@ begin
 
     if Trim(stmp) <> 'begin' then
     begin
-      nspaces := 0;
-      for j := 1 to Length(stmp) do
-      begin
-        if stmp[j] = ' ' then
-          inc(nspaces)
-        else
-          break;
-      end;
+      nspaces := CountLeadingSpaces(stmp);
     end
     else if i > 0 then
     begin
-      nspaces := 0;
-      for j := 1 to Length(s.Strings[i - 1]) do
-      begin
-        if s.Strings[i - 1][j] = ' ' then
-          inc(nspaces)
-        else
-          break;
-      end;
+      nspaces := CountLeadingSpaces(s.Strings[i - 1]);
       changed := True;
     end;
 
@@ -2434,8 +2382,7 @@ begin
           stmp[1] := ' ';
           stmp[2] := ' ';
           stmp := 'if ' + Trim(stmp) + ' then';
-          for j := 1 to nspaces do
-            stmp := ' ' + stmp;
+          stmp := Spaces(nspaces) + stmp;
           changed := True;
         end;
         joincomment(stmp, scomment);
@@ -2452,8 +2399,7 @@ begin
           stmp[4] := ' ';
           stmp[5] := ' ';
           stmp := 'while ' + Trim(stmp) + ' do';
-          for j := 1 to nspaces do
-            stmp := ' ' + stmp;
+          stmp := Spaces(nspaces) + stmp;
           changed := True;
         end;
         joincomment(stmp, scomment);
@@ -2463,7 +2409,7 @@ begin
         if i > 0 then
           if Trim(s.Strings[i - 1]) = 'end;' then
           begin
-            s.Strings[i - 1] := stringofchar(' ', nspaces) + 'end';
+            s.Strings[i - 1] := Spaces(nspaces) + 'end';
           end;
 
         splitcomment(stmp, scomment);
@@ -2480,8 +2426,7 @@ begin
               stmp[6] := ' ';
               stmp[7] := ' ';
               stmp := 'else if ' + Trim(stmp) + ' then';
-              for j := 1 to nspaces do
-                stmp := ' ' + stmp;
+              stmp := Spaces(nspaces) + stmp;
               changed := True;
             end;
 
@@ -2536,22 +2481,19 @@ begin
               (Pos('|:=', stmp) > 0)  or (Pos('&:=', stmp) > 0) or (Pos('^:=', stmp) > 0) or (Pos('>>:=', stmp) > 0) or (Pos('<<:=', stmp) > 0) then
       begin
         stmp := resolvedoubleassigment;
-        for j := 1 to nspaces do
-          stmp := ' ' + stmp;
+        stmp := Spaces(nspaces) + stmp;
         changed := True;
       end
       else if (CharPos('''', stmp) = 0) and (CharPos('%', stmp) > 0) then
       begin
         stmp := StringReplace(stmp, '%', ' mod ', [rfReplaceAll, rfIgnoreCase]);
-        for j := 1 to nspaces do
-          stmp := ' ' + stmp;
+        stmp := Spaces(nspaces) + stmp;
         changed := True;
       end;
     end;
 
     stmp := Trim(stmp);
-    for j := 1 to nspaces do
-      stmp := ' ' + stmp;
+    stmp := Spaces(nspaces) + stmp;
 
     s2.Add(stmp);
 
@@ -2562,8 +2504,7 @@ begin
       for k := 0 to sInit.Count - 1 do
       begin
         stmp := sInit.Strings[k];
-        for j := 1 to nspaces do
-          stmp := ' ' + stmp;
+        stmp := Spaces(nspaces) + stmp;
         s2.Add(stmp);
       end;
       sInit.Clear;
@@ -2579,7 +2520,7 @@ end;
 function TC2PasNaiveConverter.ConvertNaive_Pass4_parenthesis_and_funcs(const sinp: string): string;
 var
   s: TStringList;
-  i, j: integer;
+  i: integer;
   stmp: string;
   nspaces: integer;
   changed: boolean;
@@ -3051,14 +2992,8 @@ begin
   begin
     stmp := s.Strings[i];
     changed := False;
-    nspaces := 0;
-    for j := 1 to Length(stmp) do
-    begin
-      if stmp[j] = ' ' then
-        inc(nspaces)
-      else
-        break;
-    end;
+
+    nspaces := CountLeadingSpaces(stmp);
 
     splitcomment(stmp, scomment);
 
@@ -3073,9 +3008,7 @@ begin
     if changed then
     begin
       joincomment(stmp, scomment);
-      stmp := Trim(stmp);
-      for j := 1 to nspaces do
-        stmp := ' ' + stmp;
+      stmp := Spaces(nspaces) + Trim(stmp);
       s.Strings[i] := stmp;
     end;
   end;
@@ -3123,14 +3056,9 @@ begin
   for i := 0 to s.Count - 1 do
   begin
     stmp := s.Strings[i];
-    nspaces := 0;
-    for j := 1 to Length(stmp) do
-    begin
-      if stmp[j] = ' ' then
-        inc(nspaces)
-      else
-        break;
-    end;
+
+    nspaces := CountLeadingSpaces(stmp);
+
     stmp := Trim(stmp);
 
     GetPrevLineSpacing(s2, i - 1, stmp2, nspaces2);
@@ -3722,14 +3650,9 @@ begin
   for i := 0 to s.Count - 1 do
   begin
     stmp := s.Strings[i];
-    nspaces := 0;
-    for j := 1 to Length(stmp) do
-    begin
-      if stmp[j] = ' ' then
-        inc(nspaces)
-      else
-        break;
-    end;
+
+    nspaces := CountLeadingSpaces(stmp);
+
     stmp := Trim(stmp);
 
     stmp0 := stmp;
@@ -3828,8 +3751,7 @@ begin
       joincomment(stmp, scomment);
     end;
 
-    for j := 1 to nspaces do
-      stmp := ' ' + stmp;
+    stmp := Spaces(nspaces) + stmp;
 
     s2.Add(stmp);
   end;
@@ -3955,16 +3877,11 @@ begin
   for i := 0 to s.Count - 1 do
   begin
     stmp := s.Strings[i];
-    nspaces := 0;
-    for j := 1 to Length(stmp) do
-    begin
-      if stmp[j] = ' ' then
-        inc(nspaces)
-      else
-        break;
-    end;
+
+    nspaces := CountLeadingSpaces(stmp);
 
     stmp := Trim(stmp);
+
     if stmp = '' then
     begin
       s2.Add(stmp);
@@ -4018,9 +3935,7 @@ begin
 
     constblock := False;
 
-    stmp := Trim(stmp);
-    for j := 1 to nspaces do
-      stmp := ' ' + stmp;
+    stmp := Spaces(nspaces) + Trim(stmp);
 
     s2.Add(stmp);
   end;
@@ -4062,14 +3977,9 @@ begin
   for i := 0 to s.Count - 1 do
   begin
     stmp := s.Strings[i];
-    nspaces := 0;
-    for j := 1 to Length(stmp) do
-    begin
-      if stmp[j] = ' ' then
-        inc(nspaces)
-      else
-        break;
-    end;
+
+    nspaces := CountLeadingSpaces(stmp);
+
     stmp := Trim(stmp);
 
     if stmp = '' then
@@ -4092,14 +4002,7 @@ begin
     if i > 0 then
     begin
       stmp2 := s.Strings[i - 1];
-      nspaces2 := 0;
-      for j := 1 to Length(stmp2) do
-      begin
-        if stmp2[j] = ' ' then
-          inc(nspaces2)
-        else
-          break;
-      end;
+      nspaces2 := CountLeadingSpaces(stmp2);
       stmp2 := Trim(stmp2);
     end
     else
@@ -4131,18 +4034,15 @@ begin
               stmp1[6] := ' ';
               stmp1 := 'Result := ' + Trim(stmp1);
               joincomment(stmp1, scomment);
-              for j := 1 to nspaces + 2 do
-                stmp1 := ' ' + stmp1;
+              stmp1 := Spaces(nspaces + 2) + stmp1;
               s2.Strings[s2.Count - 1] := stmp1;
               stmp1 := 'Exit;';
-              for j := 1 to nspaces + 2 do
-                stmp1 := ' ' + stmp1;
+              stmp1 := Spaces(nspaces + 2) + stmp1;
               s2.Add(stmp1);
             end;
         end;
       end;
-      for j := 1 to nspaces do
-        stmp := ' ' + stmp;
+      stmp := Spaces(nspaces) + stmp;
       s2.Add(stmp);
       Continue;
     end;
@@ -4438,9 +4338,7 @@ begin
                 begin
                   stmp1 := Trim(sfront + ' ' + stmp1);
 
-                  stmp := '';
-                  for j := 1 to nspaces do
-                    stmp := stmp + ' ';
+                  stmp := Spaces(nspaces);
                   if isinsingleparenthesis(stmp2) then
                   begin
                     Delete(stmp2, 1, 1);
@@ -4477,21 +4375,15 @@ begin
                             stmp4 := '(' + stmp4 + ')';
                     end;
 
-                    stmp := '';
-                    for j := 1 to nspaces + 2 do
-                      stmp := stmp + ' ';             
+                    stmp := Spaces(nspaces + 2);
                     stmp := stmp + stmp1 + ' := ' + decide(tern_op = '', '', stmp1 + ' ' + tern_op + ' ') + stmp3;
                     s2.Add(stmp);
 
-                    stmp := '';
-                    for j := 1 to nspaces do
-                      stmp := stmp + ' ';
+                    stmp := Spaces(nspaces);
                     stmp := stmp + 'else';
                     s2.Add(stmp);
 
-                    stmp := '';
-                    for j := 1 to nspaces + 2 do
-                      stmp := stmp + ' ';
+                    stmp := Spaces(nspaces + 2);
                     stmp := stmp + stmp1 + ' := ' + decide(tern_op = '', '', stmp1 + ' ' + tern_op + ' ') + stmp4 + ';';
                     s2.Add(stmp);
 
@@ -4577,9 +4469,7 @@ begin
         if (s3.Count = 1) and (CharPos(';', stmp2) = Length(stmp2)) then
           if issingleidentifier(stmp1) or isidentifier(stmp1) or isstructidentifier(stmp1) or isintidentifier(stmp1) or isinsingleparenthesis(stmp1) then
           begin
-            stmp0 := '';
-            for j := 1 to nspaces do
-              stmp0 := stmp0 + ' ';
+            stmp0 := Spaces(nspaces);
 
             if sfront <> '' then
               sfront := Trim(sfront) + ' ';
@@ -4597,9 +4487,7 @@ begin
     end;
 
 
-    stmp := Trim(stmp);
-    for j := 1 to nspaces do
-      stmp := ' ' + stmp;
+    stmp := Spaces(nspaces) + Trim(stmp);
 
     s2.Add(stmp);
   end;
@@ -4612,7 +4500,7 @@ end;
 function TC2PasNaiveConverter.ConvertNaive_Pass10_array_vars(const sinp: string): string;
 var
   s, s2: TStringList;
-  i, j: integer;
+  i: integer;
   stmp, stmp1, stmp2, stmp3, scomment: string;
   nspaces: integer;
   changed: boolean;
@@ -4756,14 +4644,8 @@ begin
     if stmp = STR_SKIP then
       Continue;
 
-    nspaces := 0;
-    for j := 1 to Length(stmp) do
-    begin
-      if stmp[j] = ' ' then
-        inc(nspaces)
-      else
-        break;
-    end;
+    nspaces := CountLeadingSpaces(stmp);
+
     stmp := Trim(stmp);
 
     changed := False;
