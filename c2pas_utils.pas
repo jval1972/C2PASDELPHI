@@ -28,7 +28,7 @@ unit c2pas_utils;
 interface
 
 uses
-  SysUtils, Classes, StrUtils;
+  Windows, SysUtils, Classes, StrUtils;
 
 type
   charset_t = set of char;
@@ -117,6 +117,8 @@ function CharPos(const ch: Char; const s: string): integer;
 function removeallspaces(const s: string): string;
 
 function StringReplaceWholeWord(const s_inp, s_old, s_new: string; const flags: TReplaceFlags = [rfReplaceAll, rfIgnoreCase]): string;
+
+function I_VersionBuilt(fname: string = ''): string;
 
 implementation
 
@@ -772,6 +774,38 @@ begin
   // Append any remaining text
   if inplen - pstart + 1 > 0 then
     Result := Result + Copy(s_inp, pstart, inplen - pstart + 1);
+end;
+
+function I_VersionBuilt(fname: string = ''): string;
+var
+  vsize: LongWord;
+  zero: LongWord;
+  buffer: PByteArray;
+  res: pointer;
+  len: LongWord;
+  i: integer;
+begin
+  if fname = '' then
+    fname := ParamStr(0);
+  vsize := GetFileVersionInfoSize(PChar(fname), zero);
+  if vsize = 0 then
+  begin
+    Result := '';
+    exit;
+  end;
+
+  GetMem(buffer, vsize + 1);
+  GetFileVersionInfo(PChar(fname), 0, vsize, buffer);
+  VerQueryValue(buffer, '\StringFileInfo\040904E4\FileVersion', res, len);
+  Result := '';
+  for i := 0 to len - 1 do
+  begin
+    if PChar(res)^ = #0 then
+      break;
+    Result := Result + PChar(res)^;
+    res := pointer(LongWord(res) + 1);
+  end;
+  FreeMem(buffer, vsize + 1);
 end;
 
 end.

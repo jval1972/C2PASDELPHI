@@ -3830,6 +3830,7 @@ begin
   stmp0 := StringReplace(stmp0, '  then', ' then', [rfReplaceAll, rfIgnoreCase]);
   stmp0 := StringReplace(stmp0, ' / SizeOf(', ' div SizeOf(', [rfReplaceAll, rfIgnoreCase]);
   stmp0 := _make_defines(stmp0);
+  SOS replace all '\n' with #10, all '\\' with '\' etc....
   Result := DecodeStrings(stmp0)
 end;
 
@@ -4620,7 +4621,8 @@ end;
 
 function ConvertNaive(const sinp: string): string;
 begin
-  Result := ConvertNaive_Pass0_string_encode(sinp);
+  Result := '// Created with c2pas v.' + I_VersionBuilt + #13#10#13#10 + inp;
+  Result := ConvertNaive_Pass0_string_encode(Result);
   Result := ConvertNaive_Pass1_replaces(Result);
   Result := ConvertNaive_Pass2_const_array(Result);
   Result := ConvertNaive_Pass3_assignments_and_vars(Result);
