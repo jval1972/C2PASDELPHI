@@ -33,6 +33,11 @@ uses
 type
   charset_t = set of char;
 
+const
+  NUMBER_CHARS: charset_t = ['0', '1'..'9'];
+  HEXNUMBER_CHARS: charset_t = ['0', '1'..'9', 'A'..'F', 'a'..'f'];
+  OCTNUMBER_CHARS: charset_t = ['0', '1'..'7'];
+
 procedure splitstring(const inp: string; var out1, out2: string; const splitter: string = ' '); overload;
 
 procedure splitstring(const inp: string; var out1, out2: string; const splitters: charset_t); overload;
