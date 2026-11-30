@@ -129,6 +129,8 @@ function OctToInt(const OctStr: string): Integer;
 
 function CountLeadingSpaces(const s: string): Integer;
 
+function Spaces(const x: Integer): string;
+
 implementation
 
 procedure splitstring(const inp: string; var out1, out2: string; const splitter: string = ' '); overload;
@@ -843,6 +845,21 @@ begin
       Inc(Result)
     else
       Exit;
+end;
+
+function Spaces(const x: Integer): string;
+var
+  i: Integer;
+begin
+  if x <= 0 then
+  begin
+    Result := '';
+    Exit;
+  end;
+
+  SetLength(Result, x);
+  for i := 1 to x do
+    Result[i] := ' ';
 end;
 
 end.
