@@ -294,10 +294,17 @@ begin
 end;
 
 procedure TForm1.DoConvert_Naive;
+var
+  c2p: TC2PasNaiveConverter;
 begin
   Screen.Cursor := crHourGlass;
   try
-    Memo2.Lines.Text := ConvertNaive(Memo1.Lines.Text);
+    c2p := TC2PasNaiveConverter.Create(Memo1.Lines.Text);
+    try
+      Memo2.Lines.Text := c2p.Pascal_Source;
+    finally
+      c2p.Free;
+    end;
   finally
     Screen.Cursor := crDefault;
   end;

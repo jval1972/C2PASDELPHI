@@ -27,20 +27,80 @@ unit c2pas_convert_naive;
 
 interface
 
-function ConvertNaive(const sinp: string): string;
+uses
+  SysUtils, Classes, StrUtils;
+
+type
+  TC2PasNaiveConverter = class(TObject)
+  private
+    fC_Source: string;
+    fPascal_Source: string;
+    fchanged: Boolean;
+    cnv_strings: TStringList;
+    function ResolveSingleElseIfs(const sinp: string): string;
+    function _make_chars(const sinp: string): string;
+    function isinsingleparenthesis(const stmp1: string): boolean;
+    function isinpascalquote(const stmp1: string): boolean;
+    function isinCquote(const stmp1: string): boolean;
+    function replace_else(const sinp: string): string;
+    function MakeBrackets(const sinp: string): string;
+    function remove_single_parenthesis(var stmp: string): boolean;
+    function remove_extra_parenthesis(var stmp: string): boolean;
+    function remove_ifthen_parenthesis(var stmp: string): boolean;
+    function remove_double_parenthesis(var stmp: string): boolean;
+    function _line_fix_if_then_1(const line: string): string;
+    function _make_defines(const sinp: string): string;
+    function ConvertNaive(const sinp: string): string;
+    function EncodeStrings(const inp: string): string;
+    function DecodeStrings(const inp: string): string;
+    function C2Pastype(const s: string): string;
+    function MakeFuncParams(const parms: string): string;
+    function gather_assigns(const sinp: string; sL: TStringList; out vname: string): Integer;
+    function isCtypename(const s: string): boolean;
+    function isPastypename(const s: string): boolean;
+    function GetCVarDeclarationType(const line: string; var flags: LongWord): string;
+    function islikefunc(const stmp: string): boolean;
+    function isnotvardecl(const stmp: string): boolean;
+    function isidentifier(const stmp1: string): boolean;
+    function isintidentifier(const stmp1: string): boolean;
+    function issingleidentifier(const stmp1: string): boolean;
+    function issinglevariable(const stmp1: string): boolean;
+    function issimpleexpression(const stmp1: string): boolean;
+    function isstructidentifier(const stmp1: string): boolean;
+    procedure GetPrevLineSpacing(const sL: TStringList; const idx: integer; out stmp2: string; out nspaces2: Integer);
+    procedure Resolve2WordCTypes(const sL: TStringList);
+    procedure splitcomment(var sin: string; out scomment: string);
+    procedure joincomment(var sin: string; const scomment: string);
+    function ConvertNaive_Pass0_string_encode(const sinp: string): string;
+    function ConvertNaive_Pass1_replaces(const sinp: string): string;
+    function ConvertNaive_Pass2_const_array(const sinp: string): string;
+    function ConvertNaive_Pass3_assignments_and_vars(const sinp: string): string;
+    function ConvertNaive_Pass4_parenthesis_and_funcs(const sinp: string): string;
+    function ConvertNaive_Pass5_replaces(const sinp: string): string;
+    function ConvertNaive_Pass6_alignment(const sinp: string): string;
+    function ConvertNaive_Pass7_loops_and_pointers(const sinp: string): string;
+    function ConvertNaive_Pass8_decode_strings_and_defines(const sinp: string): string;
+    function ConvertNaive_Pass9_ternary_and_conditionals(const sinp: string): string;
+    function ConvertNaive_Pass10_array_vars(const sinp: string): string;
+    function ConvertNaive_Pass11_formatting(const sinp: string): string;
+  protected
+    procedure SetCSource(const src: string);
+    function GetPascalSource: string;
+  public
+    constructor Create(const asrc: string  = ''); virtual;
+    property C_Source: string read fC_Source write SetCSource;
+    property Pascal_Source: string read GetPascalSource;
+  end;
 
 implementation
 
 uses
-  SysUtils, Classes, StrUtils, c2pas_memmgr, c2pas_utils;
-
-var
-  cnv_strings: TStringList;
+  c2pas_memmgr, c2pas_utils;
 
 type
   TStringObject = class(TObject)
     str: string;
-    constructor Create(const astr: string); virtual;
+    constructor Create(const astr: string = ''); virtual;
   end;
 
 constructor TStringObject.Create(const astr: string);
@@ -54,7 +114,35 @@ const
   STR_SKIP = '$SKIP_THIS_LINE';
   OPEN_ARRAY_FUNC_PARAM = 'const Args: array of const';
 
-function EncodeStrings(const inp: string): string;
+constructor TC2PasNaiveConverter.Create(const asrc: string  = '');
+begin
+  Inherited Create;
+  fC_Source := '';
+  fPascal_Source := '';
+  fchanged := False;
+  if asrc <> '' then
+    SetCSource(asrc);
+end;
+
+procedure TC2PasNaiveConverter.SetCSource(const src: string);
+begin
+  if src <> fC_Source then
+  begin
+    fC_Source := src;
+    fchanged := True;
+  end;
+end;
+
+function TC2PasNaiveConverter.GetPascalSource: string;
+begin
+  if fchanged then
+    fPascal_Source := ConvertNaive(fC_Source);
+
+  Result := fPascal_Source;
+end;
+
+
+function TC2PasNaiveConverter.EncodeStrings(const inp: string): string;
 var
   i, j, slashcnt: Integer;
   cnt: Integer;
@@ -149,7 +237,7 @@ begin
   end;
 end;
 
-function DecodeStrings(const inp: string): string;
+function TC2PasNaiveConverter.DecodeStrings(const inp: string): string;
 var
   i, j, len: Integer;
   stmp, stmp2: string;
@@ -280,7 +368,7 @@ begin
   cnv_strings.Free;
 end;
 
-procedure GetPrevLineSpacing(const sL: TStringList; const idx: integer; out stmp2: string; out nspaces2: Integer);
+procedure TC2PasNaiveConverter.GetPrevLineSpacing(const sL: TStringList; const idx: integer; out stmp2: string; out nspaces2: Integer);
 var
   i, j: integer;
   stmp: string;
@@ -309,7 +397,7 @@ begin
   end;
 end;
 
-function C2Pastype(const s: string): string;
+function TC2PasNaiveConverter.C2Pastype(const s: string): string;
 var
   s1: string;
 begin
@@ -358,7 +446,7 @@ begin
     Result := s;
 end;
 
-procedure Resolve2WordCTypes(const sL: TStringList);
+procedure TC2PasNaiveConverter.Resolve2WordCTypes(const sL: TStringList);
 var
   s0, s1, s2: string;
   ii: Integer;
@@ -455,7 +543,7 @@ begin
   end;
 end;
 
-function MakeFuncParams(const parms: string): string;
+function TC2PasNaiveConverter.MakeFuncParams(const parms: string): string;
 var
   sl: TStringList;
   i, p1: Integer;
@@ -632,7 +720,7 @@ begin
   Result := StringReplaceWholeWord(Trim(stmp), '^file', 'file');
 end;
 
-procedure splitcomment(var sin: string; out scomment: string);
+procedure TC2PasNaiveConverter.splitcomment(var sin: string; out scomment: string);
 var
   p1, p2: integer;
 
@@ -701,7 +789,7 @@ begin
   scomment := '';
 end;
 
-procedure joincomment(var sin: string; const scomment: string);
+procedure TC2PasNaiveConverter.joincomment(var sin: string; const scomment: string);
 begin
   while sin <> '' do
   begin
@@ -717,7 +805,7 @@ begin
     sin := sin + ' ' + scomment;
 end;
 
-function gather_assigns(const sinp: string; sL: TStringList; out vname: string): Integer;
+function TC2PasNaiveConverter.gather_assigns(const sinp: string; sL: TStringList; out vname: string): Integer;
 var
   p1, p2: Integer;
   s1, s2, rname: string;
@@ -765,7 +853,7 @@ begin
   end;
 end;
 
-function isCtypename(const s: string): boolean;
+function TC2PasNaiveConverter.isCtypename(const s: string): boolean;
 var
   s1: string;
 begin
@@ -791,7 +879,7 @@ begin
     (s1 = 'file');
 end;
 
-function isPastypename(const s: string): boolean;
+function TC2PasNaiveConverter.isPastypename(const s: string): boolean;
 var
   s1: string;
 begin
@@ -822,7 +910,7 @@ const
   CV_POINTER = 1 shl 7;
   CV_INVALID = 1 shl 30;
 
-function GetCVarDeclarationType(const line: string; var flags: LongWord): string;
+function TC2PasNaiveConverter.GetCVarDeclarationType(const line: string; var flags: LongWord): string;
 var
   sl: TStringList;
   i, nspaces: Integer;
@@ -929,7 +1017,7 @@ begin
   Result := stmp;
 end;
 
-function islikefunc(const stmp: string): boolean;
+function TC2PasNaiveConverter.islikefunc(const stmp: string): boolean;
 var
   stmp0, scomment: string;
   hasopenarray: Boolean;
@@ -966,7 +1054,7 @@ begin
   Result := True;
 end;
 
-function isnotvardecl(const stmp: string): boolean;
+function TC2PasNaiveConverter.isnotvardecl(const stmp: string): boolean;
 var
   stmp0, scomment: string;
   p1, p2, len: Integer;
@@ -993,7 +1081,7 @@ begin
 end;
 
 
-function isidentifier(const stmp1: string): boolean;
+function TC2PasNaiveConverter.isidentifier(const stmp1: string): boolean;
 var
   i: integer;
   stmp: string;
@@ -1031,7 +1119,7 @@ begin
   Result := True;
 end;
 
-function isintidentifier(const stmp1: string): boolean;
+function TC2PasNaiveConverter.isintidentifier(const stmp1: string): boolean;
 var
   i: integer;
   stmp: string;
@@ -1073,7 +1161,7 @@ begin
   Result := True;
 end;
 
-function issingleidentifier(const stmp1: string): boolean;
+function TC2PasNaiveConverter.issingleidentifier(const stmp1: string): boolean;
 var
   i: integer;
   stmp: string;
@@ -1095,7 +1183,7 @@ begin
   Result := True;
 end;
 
-function issinglevariable(const stmp1: string): boolean;
+function TC2PasNaiveConverter.issinglevariable(const stmp1: string): boolean;
 var
   i: integer;
   stmp: string;
@@ -1117,7 +1205,7 @@ begin
   Result := True;
 end;
 
-function issimpleexpression(const stmp1: string): boolean;
+function TC2PasNaiveConverter.issimpleexpression(const stmp1: string): boolean;
 const
   C_VALIDS = '+-/*()';
 var
@@ -1163,7 +1251,7 @@ begin
   Result := True;
 end;
 
-function isstructidentifier(const stmp1: string): boolean;
+function TC2PasNaiveConverter.isstructidentifier(const stmp1: string): boolean;
 var
   i: integer;
   stmp: string;
@@ -1199,7 +1287,7 @@ begin
   Result := True;
 end;
 
-function isinsingleparenthesis(const stmp1: string): boolean;
+function TC2PasNaiveConverter.isinsingleparenthesis(const stmp1: string): boolean;
 var
   stmp: string;
 begin
@@ -1213,7 +1301,7 @@ begin
           Result := True;
 end;
 
-function isinpascalquote(const stmp1: string): boolean;
+function TC2PasNaiveConverter.isinpascalquote(const stmp1: string): boolean;
 var
   stmp: string;
 begin
@@ -1226,7 +1314,7 @@ begin
         Result := True;
 end;
 
-function isinCquote(const stmp1: string): boolean;
+function TC2PasNaiveConverter.isinCquote(const stmp1: string): boolean;
 var
   stmp: string;
 begin
@@ -1239,7 +1327,7 @@ begin
         Result := True;
 end;
 
-function replace_else(const sinp: string): string;
+function TC2PasNaiveConverter.replace_else(const sinp: string): string;
 var
   s1, s2: string;
   i, j: Integer;
@@ -1286,7 +1374,7 @@ begin
 
 end;
 
-function MakeBrackets(const sinp: string): string;
+function TC2PasNaiveConverter.MakeBrackets(const sinp: string): string;
 var
   s, s2: TStringList;
   stmp, stmp2, line, scomment: string;
@@ -1348,7 +1436,7 @@ begin
   s2.Free;
 end;
 
-function ResolveSingleElseIfs(const sinp: string): string;
+function TC2PasNaiveConverter.ResolveSingleElseIfs(const sinp: string): string;
 var
   s, s2: TStringList;
   i, j, p: Integer;
@@ -1433,7 +1521,7 @@ begin
   s2.Free;
 end;
 
-function _make_chars(const sinp: string): string;
+function TC2PasNaiveConverter._make_chars(const sinp: string): string;
 var
   s, s2: TStringList;
   i, j, p1: integer;
@@ -1553,7 +1641,7 @@ begin
   s2.Free;
 end;
 
-function ConvertNaive_Pass0_string_encode(const sinp: string): string;
+function TC2PasNaiveConverter.ConvertNaive_Pass0_string_encode(const sinp: string): string;
 begin
   if sinp = '' then
   begin
@@ -1575,7 +1663,7 @@ begin
 
 end;
 
-function ConvertNaive_Pass1_replaces(const sinp: string): string;
+function TC2PasNaiveConverter.ConvertNaive_Pass1_replaces(const sinp: string): string;
 begin
   Result := MakeBrackets(sinp);
 
@@ -1682,7 +1770,7 @@ begin
   Result := StringReplace(Result, ' NULL;', ' nil;', [rfReplaceAll, rfIgnoreCase]);
 end;
 
-function ConvertNaive_Pass2_const_array(const sinp: string): string;
+function TC2PasNaiveConverter.ConvertNaive_Pass2_const_array(const sinp: string): string;
 var
   s, s2: TStringList;
   i, j: integer;
@@ -1938,7 +2026,7 @@ begin
   s2.Free;
 end;
 
-function ConvertNaive_Pass3_assignments_and_vars(const sinp: string): string;
+function TC2PasNaiveConverter.ConvertNaive_Pass3_assignments_and_vars(const sinp: string): string;
 var
   s, s2: TStringList;
   sInit: TStringList; // variables initialization when declaring a variable
@@ -2488,7 +2576,7 @@ begin
   sInit.Free;
 end;
 
-function ConvertNaive_Pass4_parenthesis_and_funcs(const sinp: string): string;
+function TC2PasNaiveConverter.ConvertNaive_Pass4_parenthesis_and_funcs(const sinp: string): string;
 var
   s: TStringList;
   i, j: integer;
@@ -2996,7 +3084,7 @@ begin
   s.Free;
 end;
 
-function ConvertNaive_Pass5_replaces(const sinp: string): string;
+function TC2PasNaiveConverter.ConvertNaive_Pass5_replaces(const sinp: string): string;
 begin
   Result := sinp;
 
@@ -3019,7 +3107,7 @@ begin
   Result := StringReplace(Result, ' or  ', ' or ', [rfReplaceAll, rfIgnoreCase]);
 end;
 
-function ConvertNaive_Pass6_alignment(const sinp: string): string;
+function TC2PasNaiveConverter.ConvertNaive_Pass6_alignment(const sinp: string): string;
 var
   s, s2: TStringList;
   i, j: integer;
@@ -3105,7 +3193,7 @@ begin
   s2.Free;
 end;
 
-function remove_single_parenthesis(var stmp: string): boolean;
+function TC2PasNaiveConverter.remove_single_parenthesis(var stmp: string): boolean;
 var
   i, j: integer;
   p1, p2: integer;
@@ -3145,7 +3233,7 @@ begin
   end;
 end;
 
-function remove_extra_parenthesis(var stmp: string): boolean;
+function TC2PasNaiveConverter.remove_extra_parenthesis(var stmp: string): boolean;
 var
   i, j: integer;
   p1, p2: integer;
@@ -3198,7 +3286,7 @@ begin
   end;
 end;
 
-function remove_ifthen_parenthesis(var stmp: string): boolean;
+function TC2PasNaiveConverter.remove_ifthen_parenthesis(var stmp: string): boolean;
 var
   p1, p2: integer;
   scheck: string;
@@ -3250,7 +3338,7 @@ begin
   end;
 end;
 
-function remove_double_parenthesis(var stmp: string): boolean;
+function TC2PasNaiveConverter.remove_double_parenthesis(var stmp: string): boolean;
 var
   p1, p2: Integer;
 begin
@@ -3268,7 +3356,7 @@ begin
       end;
 end;
 
-function ConvertNaive_Pass7_loops_and_pointers(const sinp: string): string;
+function TC2PasNaiveConverter.ConvertNaive_Pass7_loops_and_pointers(const sinp: string): string;
 var
   s, s2: TStringList;
   i, j: integer;
@@ -3751,7 +3839,7 @@ begin
   s2.Free;
 end;
 
-function _line_fix_if_then_1(const line: string): string;
+function TC2PasNaiveConverter._line_fix_if_then_1(const line: string): string;
 var
   sl: TStringList;
   i: Integer;
@@ -3847,7 +3935,7 @@ begin
   sl.Free;
 end;
 
-function _make_defines(const sinp: string): string;
+function TC2PasNaiveConverter._make_defines(const sinp: string): string;
 var
   s, s2, sL: TStringList;
   i, j: integer;
@@ -3942,7 +4030,7 @@ begin
   s2.Free;
 end;
 
-function ConvertNaive_Pass8_decode_strings_and_defines(const sinp: string): string;
+function TC2PasNaiveConverter.ConvertNaive_Pass8_decode_strings_and_defines(const sinp: string): string;
 var
   stmp0: string;
 begin
@@ -3954,7 +4042,7 @@ begin
   Result := DecodeStrings(stmp0)
 end;
 
-function ConvertNaive_Pass9_ternary_and_conditionals(const sinp: string): string;
+function TC2PasNaiveConverter.ConvertNaive_Pass9_ternary_and_conditionals(const sinp: string): string;
 var
   s, s2, s3: TStringList;
   i, j, idx: integer;
@@ -4521,7 +4609,7 @@ begin
   s2.Free;
 end;
 
-function ConvertNaive_Pass10_array_vars(const sinp: string): string;
+function TC2PasNaiveConverter.ConvertNaive_Pass10_array_vars(const sinp: string): string;
 var
   s, s2: TStringList;
   i, j: integer;
@@ -4741,8 +4829,7 @@ end;
 
 function ConvertNaive(const sinp: string): string;
 begin
-  Result := '// Created with c2pas v.' + I_VersionBuilt + #13#10#13#10 + sinp;
-  Result := ConvertNaive_Pass0_string_encode(Result);
+  Result := ConvertNaive_Pass0_string_encode(sinp);
   Result := ConvertNaive_Pass1_replaces(Result);
   Result := ConvertNaive_Pass2_const_array(Result);
   Result := ConvertNaive_Pass3_assignments_and_vars(Result);
@@ -4753,6 +4840,10 @@ begin
   Result := ConvertNaive_Pass8_decode_strings_and_defines(Result);
   Result := ConvertNaive_Pass9_ternary_and_conditionals(Result);
   Result := ConvertNaive_Pass10_array_vars(Result);
+
+  Result := '// Created with c2pas v.' + I_VersionBuilt + #13#10#13#10 + Result;
+
+  fchanged := False;
 end;
 
 end.
