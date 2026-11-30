@@ -7,7 +7,8 @@ uses
   main in 'main.pas' {Form1},
   c2pas_script in 'c2pas_script.pas',
   c2pas_utils in 'c2pas_utils.pas',
-  c2pas_convert_naive in 'c2pas_convert_naive.pas';
+  c2pas_convert_naive in 'c2pas_convert_naive.pas',
+  c2pas_data in 'c2pas_data.pas';
 
 {$R *.res}
 
