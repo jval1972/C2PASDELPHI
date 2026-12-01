@@ -279,15 +279,10 @@ begin
       begin
         if skip then
         begin
-          if j = 1 then
-            stmp2 := stmp2 + '''';
-          stmp2 := stmp2 + '\';
-          if j = len - 1 then
-            stmp2 := stmp2 + '''';
-        end
-        else if stmp[j + 1] = '''' then
-          stmp2 := stmp2 + q + '$27' + q2
-        else if stmp[j + 1] = '"' then
+          skip := False;
+          Continue;
+        end;
+        if stmp[j] = '''' then
         begin
           if j = 1 then
           begin
