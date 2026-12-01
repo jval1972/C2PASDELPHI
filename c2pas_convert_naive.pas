@@ -530,7 +530,7 @@ begin
     Result := 'Char'
   else if (s1 = '^char') or (s1 = 'char*') then
     Result := 'PChar'
-  else if s1 = 'byte' then
+  else if (s1 = 'byte') or (s1 = 'BYTE') or (s1 = 'UBYTE') then
     Result := 'Byte'
   else if (s1 = '^byte') or (s1 = 'byte*') then
     Result := 'PByte'
@@ -566,6 +566,8 @@ begin
     Result := 'Pointer'
   else if (s1 = 'file*') or (s1 = '^file') or (s1 = 'FILE') or (s1 = 'FILE*') then
     Result := 'file'
+  else if s1 = 'UWORD' then
+    Result := 'Word'
   else
     Result := s;
 end;
@@ -2453,6 +2455,7 @@ begin
        _check_variable('char', 'char');
        _check_variable('byte', 'Byte');
        _check_variable('BYTE', 'Byte');
+       _check_variable('UBYTE', 'Byte');
        _check_variable('long long', 'int64');
        _check_variable('long', 'Longint');
        _check_variable('int', 'Integer');
@@ -2481,6 +2484,7 @@ begin
        _check_variable('file', 'file');
        _check_variable('FILE', 'file');
        _check_variable('word', 'Word');
+       _check_variable('UWORD', 'Word');
        _check_variable('longint', 'Longint');
     end;
 
