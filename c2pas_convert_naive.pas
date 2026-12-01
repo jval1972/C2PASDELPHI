@@ -2287,7 +2287,7 @@ var
             else if (tmp1[ii] = ',') and (parenthesis_lvl > 0) then
               tmp1[ii] := #255;
           end;
-          lst := string2stringlist(astmp, ',');
+          lst := string2stringlist(tmp1, ',');
           removeblanclines(lst);
           // Restore commas in parenthesis
           tmp1 := lst.Text;
