@@ -37,6 +37,7 @@ type
     fPascal_Source: string;
     fchanged: Boolean;
     cnv_strings: TStringList;
+    cnv_comments: TStringList;
     c_reserved_words: TStringList;
     pascal_reserved_words: TStringList;
     function ResolveSingleElseIfs(const sinp: string): string;
@@ -55,6 +56,8 @@ type
     function ConvertNaive(const sinp: string): string;
     function EncodeStrings(const inp: string): string;
     function DecodeStrings(const inp: string): string;
+    function EncodeComments(const inp: string): string;
+    function DecodeComments(const inp: string): string;
     function C2Pastype(const s: string): string;
     function MakeFuncParams(const parms: string): string;
     function gather_assigns(const sinp: string; sL: TStringList; out vname: string): Integer;
@@ -114,6 +117,7 @@ end;
 
 const
   STR_PREFIX = '___STR_VARIABLE___';
+  STR_COMMENT = '___COMMENT___';
   STR_SKIP = '$SKIP_THIS_LINE';
   OPEN_ARRAY_FUNC_PARAM = 'const Args: array of const';
 
@@ -379,6 +383,16 @@ begin
     (cnv_strings.Objects[i] as TStringObject).Free;
   end;
   cnv_strings.Free;
+end;
+
+function TC2PasNaiveConverter.EncodeComments(const inp: string): string;
+begin
+
+end;
+
+function TC2PasNaiveConverter.DecodeComments(const inp: string): string;
+begin
+
 end;
 
 procedure TC2PasNaiveConverter.GetPrevLineSpacing(const sL: TStringList; const idx: integer; out stmp2: string; out nspaces2: Integer);
