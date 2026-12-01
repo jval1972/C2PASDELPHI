@@ -393,13 +393,106 @@ begin
 end;
 
 function TC2PasNaiveConverter.EncodeComments(const inp: string): string;
-begin
+var
+  i: Integer;
+  cnt: Integer;
+  skip: Integer;
+  incomment: boolean;
+  inlinecomment: boolean;
+  instring: boolean;
+  stoken: string;
 
+  function _add_comment: string;
+  begin
+    Inc(cnt);
+    Result := STR_COMMENT + IntToStr(cnt);
+    cnv_comments.AddObject(Result, TStringObject.Create(stoken));
+    Result := '/*' + Result + '*/';
+    stoken := '';
+  end;
+
+begin
+  cnv_comments := TStringList.Create;
+
+  cnt := 0;
+
+  Result := '';
+  incomment := False;
+  inlinecomment := False;
+  instring := False;
+  stoken := '';
+  skip := 0;
+
+  for i := 1 to Length(inp) - 1 do
+  begin
+    if skip > 0 then
+    begin
+      Dec(skip);
+      Continue;
+    end;
+
+    if (inp[i] in ['"', '''']) and not (incomment or inlinecomment) then
+    begin
+      instring := not instring;
+      Result := Result + inp[i];
+    end
+    else if inp[i] = #13 then
+    begin
+      if inlinecomment then
+      begin
+        inlinecomment := False;
+        Result := Result + _add_comment;
+      end
+      else if instring then
+        instring := False;
+      if incomment then
+        stoken := stoken + #13
+      else
+        Result := Result + #13;
+    end
+    else if (inp[i] = '/') and (inp[i + 1] = '/') and not (instring or incomment or inlinecomment) then
+    begin
+      inlinecomment := True;
+      skip := 1;
+    end
+    else if (inp[i] = '/') and (inp[i + 1] = '*') and not (instring or inlinecomment) then
+    begin
+      incomment := True;
+      skip := 1;
+    end
+    else if (inp[i] = '*') and (inp[i + 1] = '/') and not (instring or inlinecomment) then
+    begin
+      incomment := False;
+      Result := Result + _add_comment;
+      skip := 1;
+    end
+    else if incomment or inlinecomment then
+      stoken := stoken + inp[i]
+    else
+      Result := Result + inp[i];
+  end;
 end;
 
 function TC2PasNaiveConverter.DecodeComments(const inp: string): string;
+var
+  i: Integer;
+  stmp: string;
 begin
+  Result := inp;
+  for i := 0 to cnv_comments.Count - 1 do
+  begin
+    stmp := (cnv_comments.Objects[i] as TStringObject).str;
 
+    stmp := StringReplace(stmp, #10, #10'// ', [rfReplaceAll, rfIgnoreCase]);
+    if Pos1(' ', stmp) then
+      stmp := '//' + stmp
+    else
+      stmp := '// ' + stmp;
+
+    Result := StringReplace(Result, '(*' + cnv_comments.Strings[i] + '*)', stmp, [rfReplaceAll, rfIgnoreCase]);
+    (cnv_comments.Objects[i] as TStringObject).Free;
+  end;
+  cnv_comments.Free;
 end;
 
 procedure TC2PasNaiveConverter.GetPrevLineSpacing(const sL: TStringList; const idx: integer; out stmp2: string; out nspaces2: Integer);
@@ -1712,6 +1805,7 @@ begin
   Result := StringReplace(Result, #10, #13#10, [rfReplaceAll, rfIgnoreCase]);
   Result := StringReplace(Result, #9, '  ', [rfReplaceAll, rfIgnoreCase]);
 
+  Result := EncodeComments(Result);
 end;
 
 function TC2PasNaiveConverter.ConvertNaive_Pass1_replaces(const sinp: string): string;
@@ -1816,6 +1910,8 @@ begin
   Result := StringReplace(Result, #13#10'break;', #13#10'Break;', [rfReplaceAll, rfIgnoreCase]);
   Result := StringReplace(Result, ' sizeof(', ' SizeOf(', [rfReplaceAll, rfIgnoreCase]);
   Result := StringReplace(Result, '(sizeof(', '(SizeOf(', [rfReplaceAll, rfIgnoreCase]);
+  Result := StringReplace(Result, '/sizeof(', ' div SizeOf(', [rfReplaceAll, rfIgnoreCase]);
+  Result := StringReplace(Result, ' / sizeof(', ' div SizeOf(', [rfReplaceAll, rfIgnoreCase]);
   Result := StringReplace(Result, ' NULL ', ' nil ', [rfReplaceAll, rfIgnoreCase]);
   Result := StringReplace(Result, ' NULL)', ' nil)', [rfReplaceAll, rfIgnoreCase]);
   Result := StringReplace(Result, ' NULL;', ' nil;', [rfReplaceAll, rfIgnoreCase]);
@@ -4794,7 +4890,10 @@ begin
   s := TStringList.Create;
   s2 := TStringList.Create;
 
-  s.Text := sinp;
+  if pass = 1 then
+    s.Text := DecodeComments(sinp)
+  else
+    s.Text := sinp;
 
   for i := 0 to s.Count - 1 do
   begin
@@ -4824,7 +4923,6 @@ begin
             s.Strings[j] := STR_SKIP;
           end;
         end;
-      end;
 
     if pass = 2 then
       if s2.Count > 0 then
