@@ -1620,8 +1620,8 @@ begin
           oct := '';
           for j := p1 + 2 to Length(stmp) do
           begin
-            if stmp[i] in OCTNUMBER_CHARS then
-              oct := oct + stmp[i]
+            if stmp[j] in OCTNUMBER_CHARS then
+              oct := oct + stmp[j]
             else
               Break;
             if Length(oct) = 3 then
