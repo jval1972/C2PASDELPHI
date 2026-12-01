@@ -177,16 +177,10 @@ var
 
   function _add_string: string;
   begin
-    if stoken = '' then
-    begin
-      Result := '(' + STR_PREFIX + '0)';
-      Exit;
-    end;
-
-    Inc(cnt);
     Result := '(' + STR_PREFIX + IntToStr(cnt) + ')';
     cnv_strings.AddObject(Result, TStringObject.Create(stoken));
     stoken := '';
+    Inc(cnt);
   end;
 
 begin
@@ -194,15 +188,13 @@ begin
 
   cnt := 0;
 
-  // blanc string
-  cnv_strings.AddObject(Result, TStringObject.Create(''));
-
   Result := '';
   incomment := False;
   inlinecomment := False;
   instring := False;
   stoken := '';
-
+  _add_string;  // Add blanc string
+  
   for i := 1 to Length(inp) - 1 do
   begin
     if inp[i] = '"' then
@@ -274,69 +266,18 @@ begin
   begin
     stmp := (cnv_strings.Objects[i] as TStringObject).str;
 
-    stmp2 := '';
-    len := Length(stmp);
-    skip := False;
-    skip1 := False;
-    skip2 := False;
-    qstart := False;
-    qend := False;
-    for j := 1 to len do
+    if stmp <> '' then
     begin
-      if skip then
+      stmp2 := '';
+      len := Length(stmp);
+      skip := False;
+      skip1 := False;
+      skip2 := False;
+      qstart := False;
+      qend := False;
+      for j := 1 to len do
       begin
-        skip := False;
-        Continue;
-      end;
-      if stmp[j] = '''' then
-      begin
-        if j = 1 then
-        begin
-          q := '';
-          skip1 := True;         
-        end
-        else
-          q := '''';
-        if j = len then
-        begin
-          skip2 := True;
-          q2 := ''
-        end
-        else
-          q2 := '''';
-        stmp2 := stmp2 + q + '$27' + q2;
-        Continue;
-      end
-      else if (stmp[j] = '\') and (j < len) then
-      begin
-        if j = 1 then
-          q := ''
-        else
-          q := '''';
-        if j = len - 1 then
-          q2 := ''
-        else
-          q2 := '''';
-        skip := True;
-        if stmp[j + 1] = 'a' then
-          stmp2 := stmp2 + q + '#7' + q2
-        else if stmp[j + 1] = 'b' then
-          stmp2 := stmp2 + q + '#8' + q2
-        else if stmp[j + 1] = 'e' then
-          stmp2 := stmp2 + q + '$C' + q2
-        else if stmp[j + 1] = 't' then
-          stmp2 := stmp2 + q + '#9' + q2
-        else if stmp[j + 1] = 'n' then
-          stmp2 := stmp2 + q + '#10' + q2
-        else if stmp[j + 1] = 'v' then
-          stmp2 := stmp2 + q + '#11' + q2
-        else if stmp[j + 1] = 'f' then
-          stmp2 := stmp2 + q + '#12' + q2
-        else if stmp[j + 1] = 'r' then
-          stmp2 := stmp2 + q + '#13' + q2
-        else if stmp[j + 1] = 'e' then
-          stmp2 := stmp2 + q + '#27' + q2
-        else if stmp[j + 1] = '\' then
+        if skip then
         begin
           if j = 1 then
             stmp2 := stmp2 + '''';
@@ -349,41 +290,102 @@ begin
         else if stmp[j + 1] = '"' then
         begin
           if j = 1 then
-            stmp2 := stmp2 + '''';
-          stmp2 := stmp2 + '"';
-          if j = len - 1 then
-            stmp2 := stmp2 + '''';
+          begin
+            q := '';
+            skip1 := True;
+          end
+          else
+            q := '''';
+          if j = len then
+          begin
+            skip2 := True;
+            q2 := ''
+          end
+          else
+            q2 := '''';
+          stmp2 := stmp2 + q + '$27' + q2;
+          Continue;
         end
-        else if stmp[j + 1] = '?' then
+        else if (stmp[j] = '\') and (j < len) then
         begin
           if j = 1 then
-            stmp2 := stmp2 + '''';
-          stmp2 := stmp2 + '?';
+            q := ''
+          else
+            q := '''';
           if j = len - 1 then
-            stmp2 := stmp2 + '''';
+            q2 := ''
+          else
+            q2 := '''';
+          skip := True;
+          if stmp[j + 1] = 'a' then
+            stmp2 := stmp2 + q + '#7' + q2
+          else if stmp[j + 1] = 'b' then
+            stmp2 := stmp2 + q + '#8' + q2
+          else if stmp[j + 1] = 'e' then
+            stmp2 := stmp2 + q + '$C' + q2
+          else if stmp[j + 1] = 't' then
+            stmp2 := stmp2 + q + '#9' + q2
+          else if stmp[j + 1] = 'n' then
+            stmp2 := stmp2 + q + '#10' + q2
+          else if stmp[j + 1] = 'v' then
+            stmp2 := stmp2 + q + '#11' + q2
+          else if stmp[j + 1] = 'f' then
+            stmp2 := stmp2 + q + '#12' + q2
+          else if stmp[j + 1] = 'r' then
+            stmp2 := stmp2 + q + '#13' + q2
+          else if stmp[j + 1] = 'e' then
+            stmp2 := stmp2 + q + '#27' + q2
+          else if stmp[j + 1] = '\' then
+          begin
+            if j = 1 then
+              stmp2 := stmp2 + '''';
+            stmp2 := stmp2 + '\';
+            if j = len - 1 then
+              stmp2 := stmp2 + '''';
+          end
+          else if stmp[j + 1] = '''' then
+            stmp2 := stmp2 + q + '$27' + q2
+          else if stmp[j + 1] = '"' then
+          begin
+            if j = 1 then
+              stmp2 := stmp2 + '''';
+            stmp2 := stmp2 + '"';
+            if j = len - 1 then
+              stmp2 := stmp2 + '''';
+          end
+          else if stmp[j + 1] = '?' then
+          begin
+            if j = 1 then
+              stmp2 := stmp2 + '''';
+            stmp2 := stmp2 + '?';
+            if j = len - 1 then
+              stmp2 := stmp2 + '''';
+          end
+          else
+          begin
+            stmp2 := stmp2 + '\';
+            skip := False;
+          end;
+          if skip then
+            Continue;
         end
         else
-        begin
-          stmp2 := stmp2 + '\';
-          skip := False;
-        end;
-        if skip then
-          Continue;
-      end
-      else
-        stmp2 := stmp2 + stmp[j];
-      if j = 1 then
-        qstart := True;
-      if j = len then
-        qend := True;
-    end;
+          stmp2 := stmp2 + stmp[j];
+        if j = 1 then
+          qstart := True;
+        if j = len then
+          qend := True;
+      end;
 
-    if qstart then
-      stmp2 := '''' + stmp2;
-    if qend then
-      stmp2 := stmp2 + '''';
-    stmp2 := StringReplace(stmp2, '''''', '', [rfReplaceAll, rfIgnoreCase]);
-    if stmp2 = '' then
+      if qstart then
+        stmp2 := '''' + stmp2;
+      if qend then
+        stmp2 := stmp2 + '''';
+      stmp2 := StringReplace(stmp2, '''''', '', [rfReplaceAll, rfIgnoreCase]);
+      if stmp2 = '' then
+        stmp2 := '''''';
+    end
+    else
       stmp2 := '''''';
 
     Result := StringReplace(Result, cnv_strings.Strings[i], stmp2, [rfReplaceAll, rfIgnoreCase]);
