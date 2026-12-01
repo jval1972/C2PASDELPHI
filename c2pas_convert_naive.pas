@@ -2448,7 +2448,7 @@ begin
     else if not likefunc then
     begin
        vstmp := stmp;
-       _check_variable('char', 'char');
+       _check_variable('char', 'Char');
        _check_variable('byte', 'Byte');
        _check_variable('BYTE', 'Byte');
        _check_variable('UBYTE', 'Byte');
