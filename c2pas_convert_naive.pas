@@ -100,7 +100,7 @@ type
     function GetPascalSource: string;
   public
     constructor Create(const asrc: string  = ''); virtual;
-    destructor Destroy;
+    destructor Destroy; override;
     property C_Source: string read fC_Source write SetCSource;
     property Pascal_Source: string read GetPascalSource;
   end;
