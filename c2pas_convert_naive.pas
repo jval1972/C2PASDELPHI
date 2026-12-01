@@ -1577,14 +1577,15 @@ begin
 
     changed := False;
 
-    splitcomment(stmp, scomment);
+    splitcomment(stmp, scomment, SCF_C or SCF_LINE);
+    
     if Pos('''\', stmp) > 0 then
     begin
-      stmp := StringReplace(stmp, '''\a''', '''#7''', [rfReplaceAll, rfIgnoreCase]);
-      stmp := StringReplace(stmp, '''\b''', '''#8''', [rfReplaceAll, rfIgnoreCase]);
-      stmp := StringReplace(stmp, '''\t''', '''#9''', [rfReplaceAll, rfIgnoreCase]);
-      stmp := StringReplace(stmp, '''\n''', '''#10''', [rfReplaceAll, rfIgnoreCase]);
-      stmp := StringReplace(stmp, '''\r''', '''#13''', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''\a''', '#7', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''\b''', '#8', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''\t''', '#9', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''\n''', '#10', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''\r''', '#13', [rfReplaceAll, rfIgnoreCase]);
       stmp := StringReplace(stmp, '''\v''', 'Chr($0B)', [rfReplaceAll, rfIgnoreCase]);
       stmp := StringReplace(stmp, '''\f''', 'Chr($0C)', [rfReplaceAll, rfIgnoreCase]);
       stmp := StringReplace(stmp, '''\e''', 'Chr($1B)', [rfReplaceAll, rfIgnoreCase]);
@@ -1641,11 +1642,43 @@ begin
       changed := True;
 
     end;
+    if Pos('''', stmp) > 0 then
+    begin
+      stmp := StringReplace(stmp, '''!''', 'Chr(33)', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''"''', 'Chr(34)', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''#''', 'Chr(35)', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''$''', 'Chr(36)', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''%''', 'Chr(37)', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''&''', 'Chr(38)', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''(''', 'Chr(40)', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, ''')''', 'Chr(41)', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''*''', 'Chr(42)', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''+''', 'Chr(43)', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, ''',''', 'Chr(44)', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''-''', 'Chr(45)', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''.''', 'Chr(46)', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''/''', 'Chr(47)', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, ''':''', 'Chr(58)', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, ''';''', 'Chr(59)', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''<''', 'Chr(60)', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''=''', 'Chr(61)', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''>''', 'Chr(62)', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''?''', 'Chr(63)', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''@''', 'Chr(64)', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''[''', 'Chr(91)', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, ''']''', 'Chr(93)', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''^''', 'Chr(94)', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''{''', 'Chr(123)', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''|''', 'Chr(124)', [rfReplaceAll, rfIgnoreCase]);
+      stmp := StringReplace(stmp, '''}''', 'Chr(125)', [rfReplaceAll, rfIgnoreCase]);
 
-    joincomment(stmp, scomment);
+      changed := True;
+
+    end;
 
     if changed then
     begin
+      joincomment(stmp, scomment);
       stmp := Trim(stmp);
       stmp := Spaces(nspaces) + stmp;
       s2.Add(stmp);
