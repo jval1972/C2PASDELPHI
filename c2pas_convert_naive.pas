@@ -3983,7 +3983,7 @@ begin
             Result := Result + ' ';
             if Odd(Length(Result)) then
               Result := Result + ' ';
-              Result := Result + scomment;
+            Result := Result + scomment;
           end;
           sl.Free;
           Exit;
