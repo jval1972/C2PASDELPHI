@@ -4807,21 +4807,22 @@ begin
     stmp := Trim(stmp);
 
     if pass = 1 then
-    if i < s.Count - 2 then
-      if stmp = 'begin' then
-      begin
-        j := i + 1;
-        while Trim(s.Strings[j]) = '' do
+      if i < s.Count - 2 then
+        if stmp = 'begin' then
         begin
-          if j >= s.Count - 2 then
-            Break;
-          s.Strings[j] := STR_SKIP;
-          Inc(j);
-        end;
-        if Pos1('//', Trim(s.Strings[j])) then
-        begin
-          stmp := stmp + ' ' + Trim(s.Strings[j]);
-          s.Strings[j] := STR_SKIP;
+          j := i + 1;
+          while Trim(s.Strings[j]) = '' do
+          begin
+            if j >= s.Count - 2 then
+              Break;
+            s.Strings[j] := STR_SKIP;
+            Inc(j);
+          end;
+          if Pos1('//', Trim(s.Strings[j])) then
+          begin
+            stmp := stmp + ' ' + Trim(s.Strings[j]);
+            s.Strings[j] := STR_SKIP;
+          end;
         end;
       end;
 
