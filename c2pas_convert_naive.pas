@@ -2124,16 +2124,12 @@ begin
       begin
         if firstword(stmpt) = 'if' then
         begin
-          if stmp[Length(stmp)] <> ' ' then
-            stmp := stmp + ' ';
-          stmp := stmp + 'then';
+          stmp := stmpt + ' then';
           changed := True;
         end;
         if firstword(stmpt) = 'for' then
         begin
-          if stmp[Length(stmp)] <> ' ' then
-            stmp := stmp + ' ';
-          stmp := stmp + 'do';
+          stmp := stmpt + ' do';
           changed := True;
         end;
       end;
