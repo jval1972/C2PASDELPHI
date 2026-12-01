@@ -30,6 +30,13 @@ interface
 uses
   SysUtils, Classes, StrUtils;
 
+// Split comment flags
+const
+  SCF_LINE = 1;
+  SCF_PASCAL = 2;
+  SCF_C = 4;
+  SCF_ALL = SCF_LINE or SCF_PASCAL or SCF_C;
+
 type
   TC2PasNaiveConverter = class(TObject)
   private
@@ -74,7 +81,7 @@ type
     function isstructidentifier(const stmp1: string): boolean;
     procedure GetPrevLineSpacing(const sL: TStringList; const idx: integer; out stmp2: string; out nspaces2: Integer);
     procedure Resolve2WordCTypes(const sL: TStringList);
-    procedure splitcomment(var sin: string; out scomment: string);
+    procedure splitcomment(var sin: string; out scomment: string; const flags: LongWord = SCF_ALL);
     procedure joincomment(var sin: string; const scomment: string);
     function ConvertNaive_Pass0_string_encode(const sinp: string): string;
     function ConvertNaive_Pass1_replaces(const sinp: string): string;
@@ -747,7 +754,7 @@ begin
   Result := StringReplaceWholeWord(Trim(stmp), '^file', 'file');
 end;
 
-procedure TC2PasNaiveConverter.splitcomment(var sin: string; out scomment: string);
+procedure TC2PasNaiveConverter.splitcomment(var sin: string; out scomment: string; const flags: LongWord = SCF_ALL);
 var
   p1, p2: integer;
 
@@ -794,24 +801,34 @@ var
   end;
 
 begin
-  p1 := Pos('//', sin);
-  if p1 > 0 then
+  if flags and SCF_LINE <> 0 then
   begin
-    scomment := Copy(sin, p1, Length(sin) - p1 + 1);
-    SetLength(sin, p1 - 1);
-    Exit;
+    p1 := Pos('//', sin);
+    if p1 > 0 then
+    begin
+      scomment := Copy(sin, p1, Length(sin) - p1 + 1);
+      SetLength(sin, p1 - 1);
+      Exit;
+    end;
   end;
 
   // ********************************
 //  scomment := '';
 //  Exit;
   // ********************************
-  if _split1('(*', '*)') then
-    Exit;
-  if _split1('{', '}') then
-    Exit;
-  if _split1('/*', '*/') then
-    Exit;
+  if flags and SCF_PASCAL <> 0 then
+  begin
+    if _split1('(*', '*)') then
+      Exit;
+    if _split1('{', '}') then
+      Exit;
+  end;
+
+  if flags and SCF_C <> 0 then
+  begin
+    if _split1('/*', '*/') then
+      Exit;
+  end;
 
   scomment := '';
 end;
