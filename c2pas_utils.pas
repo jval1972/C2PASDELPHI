@@ -108,6 +108,8 @@ type
 
 function string2stringlist(const s: string; const c: char): TStringList;
 
+function string2stringlistP(const s: string; const c: char; const l, r: char): TStringList; 
+
 procedure trimstringlistitems(const sl: TStringList);
 
 procedure removeblanclines(const sl: TStringList);
@@ -631,6 +633,31 @@ begin
       tmp := tmp + #13#10
     else
       tmp := tmp + s[i];
+  end;
+  Result := TStringList.Create;
+  Result.Text := tmp;
+end;
+
+// Only top level parenthesis e.g. l='(' and r=')'
+function string2stringlistP(const s: string; const c: char; const l, r: char): TStringList;
+var
+  i, level: Integer;
+  tmp: string;
+begin
+  tmp := '';
+  level := 0;
+  for i := 1 to length(s) do
+  begin
+    if (s[i] = c) and (level = 0) then
+      tmp := tmp + #13#10
+    else
+    begin
+      if s[i] = l then
+        Inc(level)
+      else if s[i] = r then
+        Dec(level);
+      tmp := tmp + s[i];
+    end;
   end;
   Result := TStringList.Create;
   Result.Text := tmp;
