@@ -2018,4 +2018,96 @@ object Form1: TForm1
       end
     end
   end
+  object PopupMenu1: TPopupMenu
+    OnPopup = PopupMenu1Popup
+    Left = 88
+    Top = 196
+    object Undo1: TMenuItem
+      Caption = 'Undo'
+      ShortCut = 16474
+      OnClick = Undo1Click
+    end
+    object Redo1: TMenuItem
+      Caption = 'Redo'
+      ShortCut = 24666
+      OnClick = Redo1Click
+    end
+    object N3: TMenuItem
+      Caption = '-'
+    end
+    object Cut1: TMenuItem
+      Caption = 'Cut'
+      ShortCut = 16472
+      OnClick = Cut1Click
+    end
+    object Copy1: TMenuItem
+      Caption = 'Copy'
+      ShortCut = 16451
+      OnClick = Copy1Click
+    end
+    object Paste1: TMenuItem
+      Caption = 'Paste'
+      ShortCut = 16470
+      OnClick = Paste1Click
+    end
+    object Delete1: TMenuItem
+      Caption = 'Delete'
+      ShortCut = 16430
+      OnClick = Delete1Click
+    end
+    object N4: TMenuItem
+      Caption = '-'
+    end
+    object SelectAll1: TMenuItem
+      Caption = 'Select All'
+      ShortCut = 16449
+      OnClick = SelectAll1Click
+    end
+  end
+  object PopupMenu2: TPopupMenu
+    OnPopup = PopupMenu2Popup
+    Left = 424
+    Top = 196
+    object Undo2: TMenuItem
+      Caption = 'Undo'
+      ShortCut = 16474
+      OnClick = Undo2Click
+    end
+    object Redo2: TMenuItem
+      Caption = 'Redo'
+      ShortCut = 24666
+      OnClick = Redo2Click
+    end
+    object N5: TMenuItem
+      Caption = '-'
+    end
+    object Cut2: TMenuItem
+      Caption = 'Cut'
+      ShortCut = 16472
+      OnClick = Cut2Click
+    end
+    object Copy2: TMenuItem
+      Caption = 'Copy'
+      ShortCut = 16451
+      OnClick = Copy2Click
+    end
+    object Paste2: TMenuItem
+      Caption = 'Paste'
+      ShortCut = 16470
+      OnClick = Paste2Click
+    end
+    object Delete2: TMenuItem
+      Caption = 'Delete'
+      ShortCut = 16430
+      OnClick = Delete2Click
+    end
+    object N6: TMenuItem
+      Caption = '-'
+    end
+    object SelectAll2: TMenuItem
+      Caption = 'Select All'
+      ShortCut = 16449
+      OnClick = SelectAll2Click
+    end
+  end
 end

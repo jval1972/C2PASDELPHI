@@ -29,8 +29,8 @@ interface
 
 uses
   Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
-  Dialogs, ComCtrls, ExtCtrls, Buttons, StdCtrls, Menus, SynEdit, SynHighlighterCpp,
-  SynHighlighterPas;
+  Dialogs, ComCtrls, ExtCtrls, Buttons, StdCtrls, Menus, Clipbrd, SynEdit,
+  SynHighlighterCpp, SynHighlighterPas;
 
 type
   TForm1 = class(TForm)
@@ -64,6 +64,26 @@ type
     About1: TMenuItem;
     CEditorPanel: TPanel;
     PEditorPanel: TPanel;
+    PopupMenu1: TPopupMenu;
+    Undo1: TMenuItem;
+    Redo1: TMenuItem;
+    N3: TMenuItem;
+    Cut1: TMenuItem;
+    Copy1: TMenuItem;
+    Paste1: TMenuItem;
+    Delete1: TMenuItem;
+    SelectAll1: TMenuItem;
+    N4: TMenuItem;
+    PopupMenu2: TPopupMenu;
+    Undo2: TMenuItem;
+    Redo2: TMenuItem;
+    N5: TMenuItem;
+    Cut2: TMenuItem;
+    Copy2: TMenuItem;
+    Paste2: TMenuItem;
+    Delete2: TMenuItem;
+    N6: TMenuItem;
+    SelectAll2: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure NewButton1Click(Sender: TObject);
@@ -75,6 +95,22 @@ type
     procedure ConvertButton1Click(Sender: TObject);
     procedure FormResize(Sender: TObject);
     procedure ConvertNaiveButton1Click(Sender: TObject);
+    procedure PopupMenu1Popup(Sender: TObject);
+    procedure Undo1Click(Sender: TObject);
+    procedure Redo1Click(Sender: TObject);
+    procedure Cut1Click(Sender: TObject);
+    procedure Paste1Click(Sender: TObject);
+    procedure Delete1Click(Sender: TObject);
+    procedure SelectAll1Click(Sender: TObject);
+    procedure PopupMenu2Popup(Sender: TObject);
+    procedure Undo2Click(Sender: TObject);
+    procedure Redo2Click(Sender: TObject);
+    procedure Cut2Click(Sender: TObject);
+    procedure Copy2Click(Sender: TObject);
+    procedure Paste2Click(Sender: TObject);
+    procedure Delete2Click(Sender: TObject);
+    procedure SelectAll2Click(Sender: TObject);
+    procedure Copy1Click(Sender: TObject);
   private
     { Private declarations }
     ffilename: string;
@@ -85,6 +121,14 @@ type
     procedure DoConvert;
     procedure DoConvert_Naive;
     procedure SetFileName(const fname: string);
+    procedure DoPopupMenuPopup(Sender: TSynEdit);
+    procedure DoUndoClick(Sender: TSynEdit);
+    procedure DoRedoClick(Sender: TSynEdit);
+    procedure DoCutClick(Sender: TSynEdit);
+    procedure DoCopyClick(Sender: TSynEdit);
+    procedure DoPasteClick(Sender: TSynEdit);
+    procedure DoDeleteClick(Sender: TSynEdit);
+    procedure DoSelectAllClick(Sender: TSynEdit);
   protected
     SynPasSyn1: TSynPasSyn;
     SynCppSyn1: TSynCppSyn;
@@ -123,6 +167,7 @@ begin
 
   Memo1.Highlighter := SynCppSyn1;
   Memo1.ReadOnly := False;
+  Memo1.PopupMenu := PopupMenu1;
 
   Memo2 := TSynEdit.Create(Self);
   Memo2.Parent := PEditorPanel;
@@ -138,6 +183,7 @@ begin
 
   Memo2.Highlighter := SynPasSyn1;
   Memo2.ReadOnly := False;
+  Memo2.PopupMenu := PopupMenu2;
 
   CEditorPanel.Width := Width div 2;
   DoNew;
@@ -353,6 +399,142 @@ end;
 procedure TForm1.ConvertNaiveButton1Click(Sender: TObject);
 begin
   DoConvert_Naive;
+end;
+
+procedure TForm1.DoPopupMenuPopup(Sender: TSynEdit);
+begin
+  Undo1.Enabled := Sender.CanUndo;
+  Redo1.Enabled := Sender.CanRedo;
+  Cut1.Enabled := Sender.SelAvail;
+  Copy1.Enabled := Sender.SelAvail;
+  Paste1.Enabled := Sender.CanPaste;
+  Delete1.Enabled := Sender.SelAvail;
+  SelectAll1.Enabled := Sender.Lines.Count > 0;
+end;
+
+procedure TForm1.DoUndoClick(Sender: TSynEdit);
+begin
+  if Sender.CanUndo then
+    Sender.Undo;
+end;
+
+procedure TForm1.DoRedoClick(Sender: TSynEdit);
+begin
+  if Sender.CanRedo then
+    Sender.Redo;
+end;
+
+procedure TForm1.DoCutClick(Sender: TSynEdit);
+begin
+  Sender.CutToClipboard;
+end;
+
+procedure TForm1.DoCopyClick(Sender: TSynEdit);
+begin
+  Sender.CopyToClipboard;
+end;
+
+procedure TForm1.DoPasteClick(Sender: TSynEdit);
+begin
+  Sender.PasteFromClipboard;
+end;
+
+procedure TForm1.DoDeleteClick(Sender: TSynEdit);
+begin
+  if not Sender.ReadOnly and Sender.SelAvail then
+  begin
+    Sender.BeginUndoBlock;
+    try
+      Sender.SelText := '';
+    finally
+      Sender.EndUndoBlock;
+    end;
+  end;
+end;
+
+procedure TForm1.DoSelectAllClick(Sender: TSynEdit);
+begin
+  Sender.SelectAll;
+end;
+
+procedure TForm1.PopupMenu1Popup(Sender: TObject);
+begin
+  DoPopupMenuPopup(Memo1);
+end;
+
+procedure TForm1.Undo1Click(Sender: TObject);
+begin
+  DoUndoClick(Memo1);
+end;
+
+procedure TForm1.Redo1Click(Sender: TObject);
+begin
+  DoRedoClick(Memo1);
+end;
+
+procedure TForm1.Cut1Click(Sender: TObject);
+begin
+  DoCutClick(Memo1);
+end;
+
+procedure TForm1.Copy1Click(Sender: TObject);
+begin
+  DoCopyClick(Memo1);
+end;
+
+procedure TForm1.Paste1Click(Sender: TObject);
+begin
+  DoPasteClick(Memo1);
+end;
+
+procedure TForm1.Delete1Click(Sender: TObject);
+begin
+  DoDeleteClick(Memo1);
+end;
+
+procedure TForm1.SelectAll1Click(Sender: TObject);
+begin
+  DoSelectAllClick(Memo1);
+end;
+
+procedure TForm1.PopupMenu2Popup(Sender: TObject);
+begin
+  DoPopupMenuPopup(Memo2);
+end;
+
+procedure TForm1.Undo2Click(Sender: TObject);
+begin
+  DoUndoClick(Memo2);
+end;
+
+procedure TForm1.Redo2Click(Sender: TObject);
+begin
+  DoRedoClick(Memo2);
+end;
+
+procedure TForm1.Cut2Click(Sender: TObject);
+begin
+  DoCutClick(Memo2);
+end;
+
+procedure TForm1.Copy2Click(Sender: TObject);
+begin
+  DoCopyClick(Memo2);
+end;
+
+procedure TForm1.Paste2Click(Sender: TObject);
+begin
+  DoPasteClick(Memo2);
+end;
+
+procedure TForm1.Delete2Click(Sender: TObject);
+begin
+  DoDeleteClick(Memo2);
+end;
+
+procedure TForm1.SelectAll2Click(Sender: TObject);
+begin
+  DoSelectAllClick(Memo2);
 end;
 
 end.
