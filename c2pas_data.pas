@@ -74,6 +74,7 @@ const
     'interface'#13#10 +
     'is'#13#10 +
     'label'#13#10 +
+    'length'#13#10 +
     'library'#13#10 +
     'mod'#13#10 +
     'nil'#13#10 +
