@@ -70,7 +70,6 @@ type
     procedure SaveButton1Click(Sender: TObject);
     procedure AboutButton1Click(Sender: TObject);
     procedure SaveAsButton1Click(Sender: TObject);
-    procedure Memo2Change(Sender: TObject);
     procedure OpenButton1Click(Sender: TObject);
     procedure ExitButton1Click(Sender: TObject);
     procedure ConvertButton1Click(Sender: TObject);
@@ -79,7 +78,6 @@ type
   private
     { Private declarations }
     ffilename: string;
-    changed: Boolean;
     function CheckCanClose: boolean;
     procedure DoNew;
     procedure DoSave(const fname: string);
@@ -144,9 +142,7 @@ begin
   CEditorPanel.Width := Width div 2;
   DoNew;
   if ParamCount > 0 then
-  begin
     DoLoad(ParamStr(1));
-  end;
 end;
 
 procedure TForm1.DoLoad(const fname: string);
@@ -166,7 +162,7 @@ function TForm1.CheckCanClose: boolean;
 var
   ret: integer;
 begin
-  if changed then
+  if Memo2.Modified then
   begin
     ret := MessageBox(Handle, 'Do you want to save changes?', PChar(rsTitle), MB_YESNOCANCEL or MB_ICONQUESTION or MB_APPLMODAL);
     if ret = IDCANCEL then
@@ -182,8 +178,8 @@ begin
     if ret = IDYES then
     begin
       SaveButton1Click(self);
-      Result := not changed;
-      exit;
+      Result := not Memo2.Modified;
+      Exit;
     end;
   end;
   Result := True;
@@ -201,7 +197,7 @@ begin
   Memo1.Lines.Clear;
   Memo2.Lines.Clear;
   SetFileName('');
-  changed := False;
+  Memo2.Modified := False;
 end;
 
 function MkSortName(const fname: string): string;
@@ -270,7 +266,7 @@ procedure TForm1.DoSave(const fname: string);
 begin
   SetFileName(fname);
   Memo2.Lines.SaveToFile(ffilename);
-  changed := False;
+  Memo2.Modified := False;
 end;
 
 procedure TForm1.AboutButton1Click(Sender: TObject);
@@ -287,11 +283,6 @@ procedure TForm1.SaveAsButton1Click(Sender: TObject);
 begin
   if SaveDialog1.Execute then
     DoSave(SaveDialog1.FileName);
-end;
-
-procedure TForm1.Memo2Change(Sender: TObject);
-begin
-  changed := True;
 end;
 
 procedure TForm1.OpenButton1Click(Sender: TObject);
@@ -320,6 +311,7 @@ begin
     s.Text := AnsiString(Memo1.Lines.Text);
     s.Text := c2pas_parse(s);
     Memo2.Lines.Text := c2pas_parse1(s);
+    Memo2.Modified := True;
 //    c2pas_parse2(s);
 
 {  Memo2.Lines.Text := c2pas_parse(Memo1.Lines);
@@ -339,6 +331,7 @@ begin
     c2p := TC2PasNaiveConverter.Create(Memo1.Lines.Text);
     try
       Memo2.Lines.Text := c2p.Pascal_Source;
+      Memo2.Modified := True;
     finally
       c2p.Free;
     end;
