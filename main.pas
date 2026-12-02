@@ -121,6 +121,7 @@ begin
   Memo1.WantTabs := True;
 
   SynCppSyn1 := TSynCppSyn.Create(Self);
+  SynCppSyn1.UseUserSettings(0);
 
   Memo1.Highlighter := SynCppSyn1;
   Memo1.ReadOnly := False;
@@ -135,6 +136,7 @@ begin
   Memo2.WantTabs := True;
 
   SynPasSyn1 := TSynPasSyn.Create(Self);
+  SynPasSyn1.UseUserSettings(0);
 
   Memo2.Highlighter := SynPasSyn1;
   Memo2.ReadOnly := False;
