@@ -1936,40 +1936,23 @@ object Form1: TForm1
     BevelOuter = bvNone
     Caption = ' '
     TabOrder = 1
-    object Memo1: TMemo
+    object CEditorPanel: TPanel
       Left = 0
       Top = 0
-      Width = 500
+      Width = 385
       Height = 366
       Align = alLeft
-      Font.Charset = GREEK_CHARSET
-      Font.Color = clBlack
-      Font.Height = -13
-      Font.Name = 'Courier New'
-      Font.Style = []
-      ParentFont = False
-      ScrollBars = ssBoth
+      Caption = ' '
       TabOrder = 0
-      WantTabs = True
-      WordWrap = False
     end
-    object Memo2: TMemo
-      Left = 500
+    object PEditorPanel: TPanel
+      Left = 385
       Top = 0
-      Width = 236
+      Width = 351
       Height = 366
       Align = alClient
-      Font.Charset = GREEK_CHARSET
-      Font.Color = clBlack
-      Font.Height = -13
-      Font.Name = 'Courier New'
-      Font.Style = []
-      ParentFont = False
-      ScrollBars = ssBoth
+      Caption = ' '
       TabOrder = 1
-      WantTabs = True
-      WordWrap = False
-      OnChange = Memo2Change
     end
   end
   object SaveDialog1: TSaveDialog

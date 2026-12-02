@@ -29,7 +29,8 @@ interface
 
 uses
   Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
-  Dialogs, ComCtrls, ExtCtrls, Buttons, StdCtrls, Menus;
+  Dialogs, ComCtrls, ExtCtrls, Buttons, StdCtrls, Menus, SynEdit, SynHighlighterCpp,
+  SynHighlighterPas;
 
 type
   TForm1 = class(TForm)
@@ -42,10 +43,8 @@ type
     AboutButton1: TSpeedButton;
     ExitButton1: TSpeedButton;
     FormPanel: TPanel;
-    Memo1: TMemo;
     OpenDialog1: TOpenDialog;
     ConvertButton1: TSpeedButton;
-    Memo2: TMemo;
     ConvertNaiveButton1: TSpeedButton;
     Panel2: TPanel;
     Bevel1: TBevel;
@@ -63,6 +62,8 @@ type
     Convertnaive1: TMenuItem;
     Help1: TMenuItem;
     About1: TMenuItem;
+    CEditorPanel: TPanel;
+    PEditorPanel: TPanel;
     procedure FormCreate(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure NewButton1Click(Sender: TObject);
@@ -86,6 +87,11 @@ type
     procedure DoConvert;
     procedure DoConvert_Naive;
     procedure SetFileName(const fname: string);
+  protected
+    SynPasSyn1: TSynPasSyn;
+    SynCppSyn1: TSynCppSyn;
+    Memo1: TSynEdit;
+    Memo2: TSynEdit;
   public
     { Public declarations }
   end;
@@ -105,7 +111,35 @@ resourcestring
 
 procedure TForm1.FormCreate(Sender: TObject);
 begin
-  Memo1.Width := Width div 2;
+  Memo1 := TSynEdit.Create(Self);
+  Memo1.Parent := CEditorPanel;
+  Memo1.Align := alClient;
+  Memo1.Highlighter := nil;
+  Memo1.Gutter.ShowLineNumbers := True;
+  Memo1.Gutter.AutoSize := True;
+  Memo1.MaxScrollWidth := 255;
+  Memo1.WantTabs := True;
+
+  SynCppSyn1 := TSynCppSyn.Create(Self);
+
+  Memo1.Highlighter := SynCppSyn1;
+  Memo1.ReadOnly := False;
+
+  Memo2 := TSynEdit.Create(Self);
+  Memo2.Parent := PEditorPanel;
+  Memo2.Align := alClient;
+  Memo2.Highlighter := nil;
+  Memo2.Gutter.ShowLineNumbers := True;
+  Memo2.Gutter.AutoSize := True;
+  Memo2.MaxScrollWidth := 255;
+  Memo2.WantTabs := True;
+
+  SynPasSyn1 := TSynPasSyn.Create(Self);
+
+  Memo2.Highlighter := SynPasSyn1;
+  Memo2.ReadOnly := False;
+
+  CEditorPanel.Width := Width div 2;
   DoNew;
   if ParamCount > 0 then
   begin
@@ -281,7 +315,8 @@ begin
   Screen.Cursor := crHourGlass;
   s := TStringList.Create;
   try
-    s.Text := c2pas_parse(Memo1.Lines);
+    s.Text := AnsiString(Memo1.Lines.Text);
+    s.Text := c2pas_parse(s);
     Memo2.Lines.Text := c2pas_parse1(s);
 //    c2pas_parse2(s);
 
@@ -317,7 +352,7 @@ end;
 
 procedure TForm1.FormResize(Sender: TObject);
 begin
-  Memo1.Width := Width div 2;
+  CEditorPanel.Width := Width div 2;
 end;
 
 procedure TForm1.ConvertNaiveButton1Click(Sender: TObject);
