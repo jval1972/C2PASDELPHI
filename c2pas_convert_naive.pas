@@ -1875,6 +1875,7 @@ begin
   Result := StringReplace(Result, '  <=', ' <=', [rfReplaceAll, rfIgnoreCase]);
   Result := StringReplace(Result, '<=  ', '<= ', [rfReplaceAll, rfIgnoreCase]);
   Result := StringReplace(Result, 'return;', 'Exit;', [rfReplaceAll, rfIgnoreCase]);
+  Result := StringReplace(Result, '-->', '-- >', [rfReplaceAll, rfIgnoreCase]);
   Result := StringReplace(Result, '->', '.', [rfReplaceAll, rfIgnoreCase]);
   Result := StringReplace(Result, ' case ', ' ', [rfReplaceAll, rfIgnoreCase]);
   Result := StringReplace(Result, ' switch ', ' case ', [rfReplaceAll, rfIgnoreCase]);
@@ -1894,6 +1895,10 @@ begin
   Result := StringReplace(Result, '[0x', '[$', [rfReplaceAll, rfIgnoreCase]);
   Result := StringReplace(Result, ',0x', ',$', [rfReplaceAll, rfIgnoreCase]);
   Result := StringReplace(Result, '~0x', '~$', [rfReplaceAll, rfIgnoreCase]);
+  Result := StringReplace(Result, '+0x', '+$', [rfReplaceAll, rfIgnoreCase]);
+  Result := StringReplace(Result, '-0x', '-$', [rfReplaceAll, rfIgnoreCase]);
+  Result := StringReplace(Result, '*0x', '*$', [rfReplaceAll, rfIgnoreCase]);
+  Result := StringReplace(Result, '/0x', ' div $', [rfReplaceAll, rfIgnoreCase]);
   Result := StringReplace(Result, '#endif', '{$ENDIF}', [rfReplaceAll, rfIgnoreCase]);
   Result := StringReplace(Result, '#else', '{$ELSE}', [rfReplaceAll, rfIgnoreCase]);
   Result := StringReplace(Result, #254#250, '|:=', [rfReplaceAll, rfIgnoreCase]);
