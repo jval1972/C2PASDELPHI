@@ -2,8 +2,13 @@ unit c2pas_data;
 
 interface
 
+//- Mark comments with reserved word eg ___COMMENT___1, ___COMMENT___2  ( actual replace with /*___COMMENT___1*/ and call splitcomment
+
+//- Check C source for pascal only reserved words and rename them globally (using replace whole word
+
 const
   C_RESERVED =
+    'asm'#13#10 +
     'auto'#13#10 +
     'break'#13#10 +
     'case'#13#10 +
