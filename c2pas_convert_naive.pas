@@ -1813,7 +1813,7 @@ begin
       if PosWholeWord(s, sret, True) > 0 then
       begin
         snew := _resolve_new_name(s);
-        sret := StringReplace(sret, s, snew, [rfReplaceAll, rfIgnoreCase]);
+        sret := StringReplaceWholeWord(sret, s, snew, [rfReplaceAll, rfIgnoreCase]);
       end;
   end;
   Result := sret;
