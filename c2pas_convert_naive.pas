@@ -60,6 +60,7 @@ type
     function remove_double_parenthesis(var stmp: string): boolean;
     function _line_fix_if_then_1(const line: string): string;
     function _make_defines(const sinp: string): string;
+    function _resolve_reserved_words(const sinp: string): string;
     function ConvertNaive(const sinp: string): string;
     function EncodeStrings(const inp: string): string;
     function DecodeStrings(const inp: string): string;
@@ -1784,6 +1785,40 @@ begin
   s2.Free;
 end;
 
+function TC2PasNaiveConverter._resolve_reserved_words(const sinp: string): string;
+var
+  i: Integer;
+  s, snew, sret: string;
+
+  function _resolve_new_name(const aname: string): string;
+  var
+    cnt: Integer;
+  begin
+    cnt := 0;
+    while True do
+    begin
+      Result := aname + IntToStr(cnt);
+      if PosWholeWord(Result, sret, True) = 0 then
+        Exit;
+      Inc(cnt);
+    end;
+  end;
+
+begin
+  sret := sinp;
+  for i := 0 to pascal_reserved_words.Count - 1 do
+  begin
+    s := pascal_reserved_words.Strings[i];
+    if c_reserved_words.IndexOf(s) < 0 then
+      if PosWholeWord(s, sret, True) > 0 then
+      begin
+        snew := _resolve_new_name(s);
+        sret := StringReplace(sret, s, snew, [rfReplaceAll, rfIgnoreCase]);
+      end;
+  end;
+  Result := sret;
+end;
+
 function TC2PasNaiveConverter.ConvertNaive_Pass0_string_encode(const sinp: string): string;
 begin
   if sinp = '' then
@@ -1805,6 +1840,7 @@ begin
   Result := StringReplace(Result, #9, '  ', [rfReplaceAll, rfIgnoreCase]);
 
   Result := EncodeComments(Result);
+  Result := _resolve_reserved_words(Result);
 end;
 
 function TC2PasNaiveConverter.ConvertNaive_Pass1_replaces(const sinp: string): string;
@@ -3239,7 +3275,10 @@ begin
     GetPrevLineSpacing(s2, i - 1, stmp2, nspaces2);
 
     if odd(nspaces) then
-      Dec(nspaces);
+      if nspaces = 1 then
+        nspaces := 2
+      else
+        Dec(nspaces);
 
     if stmp = 'end;' then
     begin
@@ -4187,7 +4226,10 @@ begin
     end;
 
     if odd(nspaces) then
-      Dec(nspaces);
+      if nspaces = 1 then
+        nspaces := 2
+      else
+        Dec(nspaces);
 
     if (stmp = 'end') or (stmp = 'end;') then
     begin
