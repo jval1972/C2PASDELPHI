@@ -125,6 +125,8 @@ function removeallspaces(const s: string): string;
 
 function StringReplaceWholeWord(const s_inp, s_old, s_new: string; const flags: TReplaceFlags = [rfReplaceAll, rfIgnoreCase]): string;
 
+function PosWholeWord(const s_search, s_inp: string; const bIgnoreCase: Boolean = False): Integer;
+
 function I_VersionBuilt(fname: string = ''): string;
 
 function OctToInt(const OctStr: string): Integer;
@@ -812,6 +814,55 @@ begin
   // Append any remaining text
   if inplen - pstart + 1 > 0 then
     Result := Result + Copy(s_inp, pstart, inplen - pstart + 1);
+end;
+
+function PosWholeWord(const s_search, s_inp: string; const bIgnoreCase: Boolean = False): Integer;
+var
+  s_text, s_string: string;
+  pidx, pstart, len, inplen: Integer;
+  l_ok, r_ok: Boolean;
+begin
+  Result := 0;
+
+  len := Length(s_search);
+  if len = 0 then
+    Exit;
+
+  inplen := Length(s_inp);
+  if inplen = 0 then
+    Exit;
+
+  if bIgnoreCase then
+  begin
+    s_text := UpperCase(s_inp);
+    s_string := UpperCase(s_search);
+  end
+  else
+  begin
+    s_text := s_inp;
+    s_string := s_search;
+  end;
+
+  pstart := 1;
+  pidx := Pos(s_string, s_text);
+
+  while pidx > 0 do
+  begin
+    // Check character before the match
+    l_ok := (pidx = 1) or (not (s_inp[pidx - 1] in ['a'..'z', 'A'..'Z', '0'..'9', '_']));
+    // Check character after the match
+    r_ok := (pidx + len > inplen) or (not (s_inp[pidx + len] in ['a'..'z', 'A'..'Z', '0'..'9', '_']));
+
+    if l_ok and r_ok then
+    begin
+      Result := pidx;
+      Exit;
+    end
+    else
+      pstart := pidx + 1;
+
+    pidx := PosEx(s_string, s_text, pstart);
+  end;
 end;
 
 function I_VersionBuilt(fname: string = ''): string;
