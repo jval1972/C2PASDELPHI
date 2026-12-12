@@ -44,6 +44,15 @@ begin
   Result := LowerCase(Result);
 end;
 
+function ConvertNaive(const sinp: string): string;
+var
+  c2p: TC2PasNaiveConverter;
+begin
+  c2p := TC2PasNaiveConverter.Create(sinp);
+  Result := c2p.Pascal_Source;
+  c2p.Free;
+end;
+
 procedure make_pas_source_naive(const inp: string);
 var
   s: TStringList;
